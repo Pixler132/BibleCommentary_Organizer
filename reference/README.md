@@ -3,7 +3,7 @@
 **Only public domain or MIT texts are used** ([ADR-0006](../ADR/ADR-0006-Public_Domain_Or_MIT_Only.md)).
 
 **Downloaded and in the database (2026-12-18):** John Gill, Adam Clarke, Jamieson-Fausset-Brown,
-Barnes, People's New Testament, Calvin, and Keil & Delitzsch. Each has a `SOURCE.md` in its folder.
+Barnes, People's New Testament, Calvin, Keil & Delitzsch, and Matthew Henry Complete. Each has a `SOURCE.md` in its folder.
 Anything else below still needs the [check for modern additions](../Notes/2026-12-18_public_domain_check.md) first.
 
 Checked 2026-12-18. How this was researched, and the reasons
@@ -14,8 +14,8 @@ behind the rulings: [Notes/2026-12-18_free_commentaries.md](../Notes/2026-12-18_
 - "Verses" is the number of verse entries the API reports.
 - PD = public domain, as stated by the distributor (Moderate). Every API and SWORD link below answered when checked.
 
-**Next to load, full Bible (checked 2026-12-18):** Matthew Henry Complete, Wesley, and Matthew Henry Concise,
-from their SWORD modules. Details: [more full-Bible commentaries](../Notes/2026-12-18_more_full_bible_commentaries.md).
+**Also ready, full Bible (checked 2026-12-18):** Wesley and Matthew Henry Concise, from their SWORD modules.
+Not loaded: the owner chose Matthew Henry Complete. Details: [more full-Bible commentaries](../Notes/2026-12-18_more_full_bible_commentaries.md).
 
 ## 1. Ready to fetch: whole Bible or a whole testament
 

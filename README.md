@@ -14,7 +14,7 @@ python3 -m venv .venv
 .venv/bin/python database/build_database.py
 ```
 
-The last line downloads the commentaries (about 160 MB) if they aren't there, and builds the database.
+The last line downloads the commentaries (about 175 MB) if they aren't there, and builds the database.
 
 ## Where things are
 

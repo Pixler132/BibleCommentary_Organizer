@@ -26,6 +26,8 @@ through CCEL. Its [policy](https://www.ccel.org/about/copyright.html) says most 
 based on public domain books, and that added introductions and other special contents may be
 copyrighted. Only the branding lines were found here.
 
+Added later the same day: **Matthew Henry, Complete** (CrossWire `MHC`). Nothing modern found: **Use**.
+
 ## Open
 
 - John Gill's 69 missing comments, from a clean copy.

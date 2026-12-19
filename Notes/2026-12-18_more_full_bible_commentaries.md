@@ -15,7 +15,7 @@ CrossWire's modules, unpacked and read entry by entry.
 
 - A search for copyright wording, modern Bible versions, publishers, web addresses, later years and
   signed editor's notes found nothing modern in any of them. It was a shorter search than the one
-  the first seven had, so run that one before loading.
+  the first seven had, so run that one before loading `Wesley` or `MHCC`.
 - `MHC` has the Song of Solomon, which the API's copy of Matthew Henry lacks. Use `MHC`.
 - Public domain: Moderate (the distributor's statement, and authors who died in 1714 and 1791).
   The concise edition's date, and who abridged it, were not checked.
@@ -38,8 +38,9 @@ Joseph Benson (only odd volumes found)
 
 ## Ruling
 
-Load `MHC`, `Wesley` and `MHCC` next. They are complete and already tied to verses, but the build
-script has to learn to read CrossWire modules. Trapp comes after them, then Haydock.
+The owner chose `MHC`, loaded the same day after the full check for modern additions, which found
+nothing. `database/sword.py` reads the module. `Wesley` and `MHCC` remain ready: `Wesley` is the same
+kind of module, `MHCC` a slightly different one (`zCom`). Trapp comes after them, then Haydock.
 
 ## Open
 

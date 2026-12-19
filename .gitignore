@@ -4,3 +4,4 @@ __pycache__/
 /database/*.db
 # Downloaded commentaries: database/build_database.py fetches them again
 /reference/*/complete.json
+/reference/*/*.zip

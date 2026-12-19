@@ -7,7 +7,7 @@ Adapted from Visual_Project's CLAUDE.md, with the research rule as Music_App use
 BibleCommentary_Organizer gathers Bible commentaries that are free to use and organizes them.
 **English only.** Verse-by-verse commentaries come first, then ones by chapter or section.
 Current stage: **first GUI**. The list of candidates is [reference/README.md](reference/README.md).
-Seven commentaries are in `reference/`, and `database/build_database.py` builds
+Eight commentaries are in `reference/`, and `database/build_database.py` builds
 `database/commentaries.db` from them. Both are kept out of git.
 
 ## Layout and decisions

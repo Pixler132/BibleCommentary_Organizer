@@ -15,6 +15,8 @@ import sqlite3
 import urllib.request
 from pathlib import Path
 
+from sword import read_module
+
 HERE = Path(__file__).resolve().parent
 REFERENCE = HERE.parent / "reference"
 URL = "https://bible.helloao.org/api/c/{}/complete.json"
@@ -35,6 +37,14 @@ SOURCES = [
      "0f9ab5677f2b4a4fdb9b5c8166502a782653e9a403891fbfc87fa6bd9e2954fb"),
     ("keil-delitzsch", "Keil & Delitzsch, Commentary on the Old Testament", "C. F. Keil, Franz Delitzsch", "section",
      "0b428182e9063e4c91f3793d34560e8696ccb3fad1a0c00996ac3be1d1533d22"),
+]
+
+# The same, for CrossWire modules, plus the module's file and the folder inside it.
+SWORD_URL = "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/{}"
+SWORD_SOURCES = [
+    ("matthew-henry", "Matthew Henry, Complete Commentary", "Matthew Henry", "section",
+     "6bcb936873ca144e317805e5c1677940fd86e2403f7c14517752e44f25c8882b",
+     "MHC.zip", "modules/comments/zcom4/mhc"),
 ]
 
 # code, name, number of chapters, in order; the first 39 are the Old Testament
@@ -114,6 +124,11 @@ GILL_MODERN = re.compile(
 # Website branding pasted into three comments of the Calvin files.
 CCEL_LINES = {"CHRISTIAN CLASSICS ETHEREAL LIBRARY", "GRAND RAPIDS, MI", "http://www.ccel.org"}
 
+# End-of-volume marks in the Matthew Henry file, with the next volume's heading after some of them.
+HENRY_MARKS = re.compile(r"\s*<<<+(\n(Unabridged|PREFACE))?$|^<\n")
+# The module files these comments under verse 2, but their text begins with verse 1.
+HENRY_FROM_VERSE_1 = {("JOS", 18), ("1SA", 25), ("2SA", 22)}
+
 
 def plain_text(node):
     if isinstance(node, str):
@@ -125,27 +140,45 @@ def plain_text(node):
     return ""
 
 
-def load(code, sha256):
-    path = REFERENCE / code / "complete.json"
+def load(code, file_name, url, sha256):
+    path = REFERENCE / code / file_name
     if not path.exists():
         print(f"downloading {code}")
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_suffix(".part")
-        with urllib.request.urlopen(URL.format(code), timeout=300) as reply, open(part, "wb") as out:
+        with urllib.request.urlopen(url, timeout=300) as reply, open(part, "wb") as out:
             shutil.copyfileobj(reply, out)
         part.replace(path)
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != sha256:
         raise SystemExit(f"{path} is not the file that was checked. Nothing was built.")
-    return json.loads(data)
+    return data
+
+
+def add_title(db, code, title, author, style, url):
+    return db.execute(
+        "INSERT INTO commentary (code, title, author, style, license, source_url) VALUES (?,?,?,?,?,?)",
+        (code, title, author, style, "Public domain", url)).lastrowid
+
+
+def add_sword_commentary(db, chapters, source):
+    code, title, author, style, sha256, file_name, folder = source
+    url = SWORD_URL.format(file_name)
+    data = load(code, file_name, url, sha256)
+    commentary = add_title(db, code, title, author, style, url)
+    rows = [(commentary, chapters[book, chapter],
+             1 if first == 2 and (book, chapter) in HENRY_FROM_VERSE_1 else first, last, HENRY_MARKS.sub("", body))
+            for book, chapter, first, last, body in read_module(data, folder) if body]
+    db.executemany(
+        "INSERT INTO entry (commentary_id, chapter_id, verse_start, verse_end, body) VALUES (?,?,?,?,?)", rows)
+    print(f"{code}: {len(rows)} comments")
 
 
 def add_commentary(db, chapters, source):
     code, title, author, style, sha256 = source
-    data = load(code, sha256)
-    commentary = db.execute(
-        "INSERT INTO commentary (code, title, author, style, license, source_url) VALUES (?,?,?,?,?,?)",
-        (code, title, author, style, "Public domain", URL.format(code))).lastrowid
+    url = URL.format(code)
+    data = json.loads(load(code, "complete.json", url, sha256))
+    commentary = add_title(db, code, title, author, style, url)
     added = 0
     left_out, book_intros = [], 0
     for book in data["books"]:
@@ -190,6 +223,8 @@ def main():
                 "INSERT INTO chapter (book_id, number) VALUES (?,?)", (book_id, number)).lastrowid
     for source in SOURCES:
         add_commentary(db, chapters, source)
+    for source in SWORD_SOURCES:
+        add_sword_commentary(db, chapters, source)
     db.commit()
     if db.execute("PRAGMA foreign_key_check").fetchall() or db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
         raise SystemExit("The new database failed its check; the old one was kept.")
