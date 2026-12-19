@@ -43,7 +43,7 @@ real chapter before predicting its total.
 ## What to copy over
 
 1. This repository.
-2. `database/commentaries.db` (228 MB, not in git). Use this exact copy instead of rebuilding.
+2. The database comes with it, packed. Run `python3 database/unpack_database.py`, and don't rebuild it.
 3. From `~/Documents/GitHub/Test_Repos/tts_trial/models/` on the Steam Deck, or from the
    [kokoro-onnx release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0):
 

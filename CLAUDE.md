@@ -8,7 +8,8 @@ BibleCommentary_Organizer gathers Bible commentaries that are free to use and or
 **English only.** Verse-by-verse commentaries come first, then ones by chapter or section.
 Current stage: **first GUI**. The list of candidates is [reference/README.md](reference/README.md).
 Eight commentaries are in `reference/`, and `database/build_database.py` builds
-`database/commentaries.db` from them. Both are kept out of git.
+`database/commentaries.db` from them. Both are kept out of git;
+a packed copy, `database/commentaries.db.xz`, is in git (ADR-0009).
 
 ## Layout and decisions
 

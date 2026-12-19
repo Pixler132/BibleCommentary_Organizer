@@ -1,6 +1,6 @@
 __pycache__/
 .venv/
-# Built databases: rebuildable, and over GitHub's 100 MB file limit
+# Unpacked databases: over GitHub's 100 MB file limit. commentaries.db.xz is the copy in git
 /database/*.db
 # Downloaded commentaries: database/build_database.py fetches them again
 /reference/*/complete.json

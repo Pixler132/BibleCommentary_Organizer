@@ -2,6 +2,8 @@
 
 **Status:** Accepted, 2026-12-18. Supersedes the list of licenses in [ADR-0001](ADR-0001-Scope_And_Licenses.md)
 
+The database is now also in git, packed: [ADR-0009](ADR-0009-Packed_Database_In_Git.md).
+
 ## Context
 
 The owner narrowed the rule: "only things purely in public domain or mit licenseed". While the first eight

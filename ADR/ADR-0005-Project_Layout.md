@@ -3,6 +3,8 @@
 **Status:** Accepted, 2026-12-18. The owner asked for `main.py` on the root, an `ADR` folder, and
 running from VS Code. The name `commentary_app` and the split inside it can still change.
 
+The database is now also in git, packed: [ADR-0009](ADR-0009-Packed_Database_In_Git.md).
+
 ## Context
 
 The GUI began as `gui/main.py`, which hid the file you start the app with. Python projects usually
