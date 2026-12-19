@@ -14,11 +14,14 @@ behind the rulings: [Notes/2026-12-18_free_commentaries.md](../Notes/2026-12-18_
 - "Verses" is the number of verse entries the API reports.
 - PD = public domain, as stated by the distributor (Moderate). Every API and SWORD link below answered when checked.
 
+**Next to load, full Bible (checked 2026-12-18):** Matthew Henry Complete, Wesley, and Matthew Henry Concise,
+from their SWORD modules. Details: [more full-Bible commentaries](../Notes/2026-12-18_more_full_bible_commentaries.md).
+
 ## 1. Ready to fetch: whole Bible or a whole testament
 
 | Commentary | Covers | License | Get it from | Verses | Size |
 |---|---|---|---|---|---|
-| Matthew Henry, Complete | 65 books in the API | PD | API `matthew-henry`; SWORD `MHC` | 4,124 | 33 MB |
+| Matthew Henry, Complete | Bible (the API copy lacks the Song of Solomon) | PD | SWORD `MHC`; API `matthew-henry` | 4,124 | 33 MB |
 | Matthew Henry, Concise | Bible | PD | SWORD `MHCC` | | 1.8 MB |
 | John Gill, Exposition | Bible | PD | API `john-gill` | 29,707 | 47 MB |
 | Adam Clarke | Bible | PD | API `adam-clarke`; SWORD `Clarke` | 21,051 | 21 MB |
@@ -87,7 +90,11 @@ printing. The scans need text recognition and clean-up. Examples found, not comp
 | Bengel, Gnomon of the New Testament | [Internet Archive, 1877](https://archive.org/details/cu31924092350531) | scans |
 | Henry Alford, The Greek Testament | [Internet Archive, 1868](https://archive.org/details/greektestament02alfo) | scans |
 | Matthew Poole, Annotations | [Internet Archive, 1700](https://archive.org/details/bim_early-english-books-1641-1700_annotations-upon-the-hol_poole-matthew_1700_1_0) | scans, old type |
-| Haydock, Catholic Bible Commentary (1859) | [Internet Archive](https://archive.org/details/haydock-catholic-bible-commentary-1859-edition-george-leo-haydock-ebook) | e-book upload, edition not checked |
+| Haydock, Catholic Bible Commentary (1859) | [Internet Archive](https://archive.org/details/TheHaydockBible) | text, one e-book for each book; edition not checked |
+| John Trapp, Commentary on the Old and New Testaments | [Internet Archive](https://archive.org/details/JohnTrappsBibleCommentaries) | text, one e-book for each of the 66 books; source and edition not checked |
+| Dummelow, Commentary on the Holy Bible (1909) | [Internet Archive](https://archive.org/details/commentaryonholy00dumm) | scans, one volume |
+| Peake, Commentary on the Bible (1920 edition only) | [Internet Archive](https://archive.org/details/commentarybible00peakuoft) | scans, one volume |
+| Thomas Scott, The Holy Bible with notes (1866) | [Internet Archive](https://archive.org/details/holybibleaccordi01scotuoft) | scans, 6 volumes |
 
 ## 5. Usable after a check
 

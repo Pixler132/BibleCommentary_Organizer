@@ -11,3 +11,5 @@ If a decision changes, write a new ADR and mark the old one as superseded; don't
 | [0004](ADR-0004-First_GUI.md) | PySide window with dropdowns, checklist and stacked reading |
 | [0005](ADR-0005-Project_Layout.md) | `main.py` on the root, code in `commentary_app/` |
 | [0006](ADR-0006-Public_Domain_Or_MIT_Only.md) | Only public domain or MIT texts, checked in the text itself |
+| [0007](ADR-0007-Light_And_Dark_Mode.md) | Light and dark mode, and checkboxes drawn by the app |
+| [0008](ADR-0008-Commentary_Groups.md) | Checklist grouped into Full Bible, Old Testament only, New Testament only |
