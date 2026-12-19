@@ -16,6 +16,13 @@ Eight commentaries are in `reference/`, and `database/build_database.py` builds
 is listed in [README.md](README.md). Decisions are numbered ADRs in [ADR/](ADR/README.md): read them
 first, and give a new decision a new ADR.
 
+## Claude commits, the owner pushes
+
+Claude makes the commits. The owner reviews each one and runs `git push` themselves.
+`.claude/hooks/guard.py` blocks `git push` from Claude's Bash calls. The same rule and hook as
+Music_App and Visual_Project. Commit messages: a short summary line, then a body that says what
+changed and why, and what was or was not verified.
+
 ## Rule 1: research goes one level deeper
 
 Use the `original-source` skill (`.claude/skills/original-source/`). Don't stop at the first
