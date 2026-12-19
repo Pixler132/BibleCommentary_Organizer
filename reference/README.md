@@ -1,6 +1,12 @@
 # Free-to-use Bible commentaries
 
-Checked 2026-12-18. **Nothing is downloaded yet.** How this was researched, and the reasons
+**Only public domain or MIT texts are used** ([ADR-0006](../ADR/ADR-0006-Public_Domain_Or_MIT_Only.md)).
+
+**Downloaded and in the database (2026-12-18):** John Gill, Adam Clarke, Jamieson-Fausset-Brown,
+Barnes, People's New Testament, Calvin, and Keil & Delitzsch. Each has a `SOURCE.md` in its folder.
+Anything else below still needs the [check for modern additions](../Notes/2026-12-18_public_domain_check.md) first.
+
+Checked 2026-12-18. How this was researched, and the reasons
 behind the rulings: [Notes/2026-12-18_free_commentaries.md](../Notes/2026-12-18_free_commentaries.md).
 
 - **API** = `https://bible.helloao.org/api/c/<id>/complete.json`, the whole commentary in one JSON file.
@@ -32,15 +38,13 @@ behind the rulings: [Notes/2026-12-18_free_commentaries.md](../Notes/2026-12-18_
 | Spurgeon, Treasury of David | Psalms | PD | SWORD `TDavid` | | 5 MB |
 | Aquinas, Catena Aurea | Gospels | PD | API `catena` | 821 | 6 MB |
 | John Lightfoot | 4 books | PD | API `lightfoot` | 849 | 1.8 MB |
-| McGarvey & Pendleton, Fourfold Gospel and Acts | 6 books | PD | API `tfg` | 4,227 | 2.8 MB |
 | Scofield Reference Notes (1917) | 66 books, selected verses | PD | API `scofield` | 3,207 | 1 MB |
 | Darby, Translation Notes | Bible | PD | API `dtn` | 7,684 | 1.2 MB |
 | Treasury of Scripture Knowledge | Bible, cross-references only | PD | API `tsk` | 31,087 | 6.8 MB |
 
-## 3. Modern and openly licensed (CC BY-SA 4.0)
+## 3. Not used: modern and openly licensed (CC BY-SA 4.0)
 
-Free to use, including commercially. Credit the source, say what was changed, and release
-adapted versions under the same license.
+Left out since 2026-12-18, because they are neither public domain nor MIT. Listed for the record.
 
 | Commentary | Rights holder | Get it from |
 |---|---|---|
@@ -54,7 +58,7 @@ adapted versions under the same license.
 
 | Source | Covers | Status |
 |---|---|---|
-| unfoldingWord Translation Notes | Bible books, one note per word or phrase | ready, CC BY-SA 4.0 |
+| unfoldingWord Translation Notes | Bible books, one note per word or phrase | not used, CC BY-SA 4.0 |
 | Keil & Delitzsch | Old Testament, Hebrew | ready, PD |
 | Adam Clarke | Bible, both | ready, PD |
 | Albert Barnes | New Testament, Greek | ready, PD |
@@ -92,7 +96,7 @@ printing. The scans need text recognition and clean-up. Examples found, not comp
 | [Historical Christian Faith, Church Fathers database](https://github.com/HistoricalChristianFaith/Commentaries-Database) | **Mixed.** Public domain, except excerpts from copyrighted works included as "fair use". Those must be filtered out |
 | Luther, selected commentaries (API `luther`) | Marked PD, but it includes a **1949** Zondervan translation of Galatians and volumes up to 1933. Check their copyright renewals, or keep only the pre-1931 parts |
 | Geneva Bible notes (API `geneva`), Family Bible Notes (API `family`) | Old texts, but their SWORD modules state **no license**. Confirm the edition |
-| [Rashi on Genesis and other Jewish commentaries, Sefaria](https://www.sefaria.org/api/texts/versions/Rashi_on_Genesis) | License varies by version: PD, CC0, CC BY, CC BY-SA and "unknown" all appear for this one work |
+| [Rashi on Genesis and other Jewish commentaries, Sefaria](https://www.sefaria.org/api/texts/versions/Rashi_on_Genesis) | License varies by version: PD, CC0, CC BY, CC BY-SA and "unknown" all appear for this one work. Only the PD ones qualify |
 | Robertson's Word Pictures (SWORD `RWP`) | Its notice says volumes 1-4 are PD and 5-6 (1932, 1933) were renewed in 1960. By US rules those two stay protected until 2028 and 2029 |
 
 ## 6. Other languages, marked public domain
@@ -104,6 +108,7 @@ Dutch `dutkant`; German `rieger`, `mak` (all API). Latin `VulgGlossa`; French `F
 
 | Commentary | Why |
 |---|---|
+| McGarvey & Pendleton, Fourfold Gospel and Acts (API `tfg`) | the books are old, but this copy is a 1993-1997 electronic edition whose editor changed the text and added references and notes throughout |
 | KingComments | copyrighted, non-commercial only |
 | NET Bible notes | copyrighted |
 | Chaque jour les Écritures (French); Lời Chúa Cho Mọi Người notes (Vietnamese) | permission given to CrossWire only |

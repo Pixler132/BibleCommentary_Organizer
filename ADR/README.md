@@ -1,0 +1,13 @@
+# Architecture Decision Records
+
+One file per decision: what was decided, why, and what follows from it. Numbers are never reused.
+If a decision changes, write a new ADR and mark the old one as superseded; don't delete it.
+
+| ADR | Decision |
+|---|---|
+| [0001](ADR-0001-Scope_And_Licenses.md) | English only, verse-by-verse first, free-to-use texts only (licenses: see 0006) |
+| [0002](ADR-0002-Commentary_Sources.md) | Where the texts come from |
+| [0003](ADR-0003-Database_Design.md) | SQLite, built around book, chapter and entry |
+| [0004](ADR-0004-First_GUI.md) | PySide window with dropdowns, checklist and stacked reading |
+| [0005](ADR-0005-Project_Layout.md) | `main.py` on the root, code in `commentary_app/` |
+| [0006](ADR-0006-Public_Domain_Or_MIT_Only.md) | Only public domain or MIT texts, checked in the text itself |

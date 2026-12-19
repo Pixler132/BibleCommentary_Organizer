@@ -6,8 +6,15 @@ Adapted from Visual_Project's CLAUDE.md, with the research rule as Music_App use
 
 BibleCommentary_Organizer gathers Bible commentaries that are free to use and organizes them.
 **English only.** Verse-by-verse commentaries come first, then ones by chapter or section.
-Current stage: **research**. The list of candidates is [reference/README.md](reference/README.md).
-No commentary text has been downloaded yet.
+Current stage: **first GUI**. The list of candidates is [reference/README.md](reference/README.md).
+Seven commentaries are in `reference/`, and `database/build_database.py` builds
+`database/commentaries.db` from them. Both are kept out of git.
+
+## Layout and decisions
+
+`main.py` on the root starts the app and only that; the code goes in `commentary_app/`. Every folder
+is listed in [README.md](README.md). Decisions are numbered ADRs in [ADR/](ADR/README.md): read them
+first, and give a new decision a new ADR.
 
 ## Rule 1: research goes one level deeper
 
@@ -15,12 +22,13 @@ Use the `original-source` skill (`.claude/skills/original-source/`). Don't stop 
 site that has a text or states a license: follow it one step back to where that site got it,
 judge both, then stop. Write-ups go in `Notes/YYYY-MM-DD_<topic>.md`.
 
-## Only free-to-use commentaries
+## Only public domain or MIT commentaries
 
-- **Accepted:** public domain, CC0, MIT and similar, CC BY, CC BY-SA (keep its attribution and
-  share-alike terms).
-- **Not accepted:** non-commercial only, "permission granted to X", fair-use excerpts, or no
-  license found.
+- **Accepted:** purely public domain, or MIT. Nothing else (owner, 2026-12-18; ADR-0006).
+- **Not accepted:** CC BY, CC BY-SA, non-commercial only, "permission granted to X", fair-use
+  excerpts, or no license found.
+- **A "public domain" label is not enough.** Digital copies can hold a modern editor's notes. Search
+  the text itself before it goes in the database (`Notes/2026-12-18_public_domain_check.md`).
 - The license of a repo's **code** is not the license of the **text** in it. Check the text.
 - Public domain here means in the United States. For an old work, check the date of the
   edition *and of the translation*, not only when the author lived.
