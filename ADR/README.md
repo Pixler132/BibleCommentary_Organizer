@@ -14,3 +14,4 @@ If a decision changes, write a new ADR and mark the old one as superseded; don't
 | [0007](ADR-0007-Light_And_Dark_Mode.md) | Light and dark mode, and checkboxes drawn by the app |
 | [0008](ADR-0008-Commentary_Groups.md) | Checklist grouped into Full Bible, Old Testament only, New Testament only |
 | [0009](ADR-0009-Packed_Database_In_Git.md) | A packed copy of the database in git |
+| [0010](ADR-0010-Audio_Rendering.md) | Audio rendered by a separate program, one file per chapter |

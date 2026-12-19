@@ -5,3 +5,5 @@ __pycache__/
 # Downloaded commentaries: database/build_database.py fetches them again
 /reference/*/complete.json
 /reference/*/*.zip
+# Rendered audio, the voice model and its Python environment (audio_render/setup.sh)
+/audio/

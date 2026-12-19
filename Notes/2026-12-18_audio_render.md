@@ -1,7 +1,9 @@
 # Making the audio: instructions for the other machine
 
-**Status, 2026-12-18:** voice chosen, process planned. **The render script is not written yet**, and no
-real audio has been made. Rendering on the Steam Deck is stopped until the other machine is done.
+**Status, 2026-12-18:** the render script is written and tested on short chapters: `audio_render/`, see
+[ADR-0010](../ADR/ADR-0010-Audio_Rendering.md). The graphics card works, at about 13 times faster than speech.
+The full run has not started. `audio_render/setup.sh` replaces "Setting up" below: the plain
+`kokoro-onnx[gpu]` install ends up on the processor.
 
 ## Decided by the owner
 

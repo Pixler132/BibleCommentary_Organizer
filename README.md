@@ -17,6 +17,18 @@ python3 -m venv .venv
 The last line unpacks the database that comes with the project. To build it from the original sources
 instead, run `database/build_database.py`, which downloads them (about 175 MB).
 
+## Make the audio
+
+Needs an NVIDIA card. Set up once (about 4 GB of downloads), then start it:
+
+```
+bash audio_render/setup.sh
+python3 audio_render/window.py
+```
+
+A window shows where it is. Stop it whenever you like: the same command carries on after the last finished chapter.
+The audio and `render.log` go in `audio/`.
+
 ## Where things are
 
 | Path | What it holds |
@@ -24,6 +36,8 @@ instead, run `database/build_database.py`, which downloads them (about 175 MB).
 | `main.py` | **start here**: runs the app |
 | `commentary_app/` | the app's code: `window.py` (the screen), `theme.py` (light and dark colours), `database.py` (opening the data) |
 | `database/` | table definitions, example queries, the build script, the packed database and the script that unpacks it |
+| `audio_render/` | makes the audio: `window.py` (start here), `render_worker.py` (the rendering), `speech_text.py` (what is read aloud), `setup.sh` |
+| `audio/` | the audio, its log and the voice model; not in git |
 | `reference/` | the list of commentaries, and the original files |
 | `ADR/` | what was decided, and why |
 | `Notes/` | the research behind the decisions |
