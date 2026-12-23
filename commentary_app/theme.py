@@ -9,9 +9,11 @@ CHECKBOX_SIZE = 22  # outline included
 
 COLORS = {
     "light": {"window": "#f1f2f4", "base": "#ffffff", "button": "#e4e6ea", "text": "#1b1d21",
-              "muted": "#6b7078", "accent": "#1d5fd1", "box": "#ffffff", "box_border": "#4a505a"},
+              "muted": "#6b7078", "accent": "#1d5fd1", "box": "#ffffff", "box_border": "#4a505a",
+              "speaking": "#ffd9b3", "speaking_text": "#1b1d21"},
     "dark": {"window": "#26282c", "base": "#1b1c1f", "button": "#363940", "text": "#e6e7ea",
-             "muted": "#9a9fa8", "accent": "#2f6fe0", "box": "#33363d", "box_border": "#c3c7ce"},
+             "muted": "#9a9fa8", "accent": "#2f6fe0", "box": "#33363d", "box_border": "#c3c7ce",
+             "speaking": "#5a4500", "speaking_text": "#ffffff"},
 }
 
 

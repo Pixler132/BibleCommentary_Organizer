@@ -27,14 +27,15 @@ python3 audio_render/window.py
 ```
 
 A window shows where it is. Stop it whenever you like: the same command carries on after the last finished chapter.
-The audio and `render.log` go in `audio/`.
+The audio and `render.log` go in `audio/`. The app plays each chapter as soon as it is finished:
+tick a commentary, then use the player under the text.
 
 ## Where things are
 
 | Path | What it holds |
 |---|---|
 | `main.py` | **start here**: runs the app |
-| `commentary_app/` | the app's code: `window.py` (the screen), `theme.py` (light and dark colours), `database.py` (opening the data) |
+| `commentary_app/` | the app's code: `window.py` (the screen and the player), `audio.py` (finding a chapter's audio), `theme.py` (light and dark colours), `database.py` (opening the data) |
 | `database/` | table definitions, example queries, the build script, the packed database and the script that unpacks it |
 | `audio_render/` | makes the audio: `window.py` (start here), `render_worker.py` (the rendering), `speech_text.py` (what is read aloud), `setup.sh` |
 | `audio/` | the audio, its log and the voice model; not in git |
