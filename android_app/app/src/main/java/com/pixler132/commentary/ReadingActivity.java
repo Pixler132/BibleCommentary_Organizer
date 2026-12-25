@@ -33,14 +33,13 @@ import androidx.media3.session.MediaController;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * One chapter: a row of checkboxes to choose the commentaries, then their text stacked below, under the
+ * One chapter: a row of checkboxes for the commentaries on it (ADR-0015), then their text stacked below, under the
  * same rules as the desktop app (commentary_app/window.py; ADR-0004, ADR-0008, ADR-0012), and the player
  * along the bottom. The sentence being read is highlighted, and tapping a sentence plays from it.
  *
@@ -55,7 +54,7 @@ public class ReadingActivity extends Activity {
     private static final int[] SPEAKING_LIGHT = {0xffffd9b3, 0xff1b1d21}, SPEAKING_DARK = {0xff5a4500, 0xffffffff};
 
     /** The ticked commentaries, kept while the app runs so the next chapter opens with the same ones. */
-    private static final Set<Integer> ticked = new LinkedHashSet<>();
+    private static final Set<Integer> ticked = Reading.ticked;
 
     /** ACTION: a commentary's "Add to queue". */
     private enum Kind { TITLE, VERSES, TEXT, NOTE, LINE, ACTION }
@@ -75,6 +74,8 @@ public class ReadingActivity extends Activity {
     private PlayerBar bar;
 
     private final Map<Integer, Library.Commentary> commentaries = new HashMap<>();
+    /** The commentaries with comments on this chapter, in the person's order (ADR-0015). */
+    private List<Library.Commentary> here;
     /** Commentary id: its comments' bodies on this chapter, in reading order. */
     private final Map<Integer, List<String>> bodies = new HashMap<>();
     /** Commentary id: its finished audio on this chapter, or null (looked for once per screen). */
@@ -98,6 +99,7 @@ public class ReadingActivity extends Activity {
         chapterId = getIntent().getIntExtra(CHAPTER_ID, 0);
         place = Library.place(db, chapterId);
         setTitle(getIntent().getStringExtra(TITLE));
+        here = Reading.sorted(Library.onChapter(db, chapterId));
         for (Library.Group group : Library.groups(db)) {
             for (Library.Commentary commentary : group.commentaries()) {
                 commentaries.put(commentary.id(), commentary);
@@ -159,35 +161,30 @@ public class ReadingActivity extends Activity {
         return rule;
     }
 
-    /** The commentaries in their groups, each group's heading first, in one row that scrolls sideways. */
+    /**
+     * Only the commentaries with comments on this chapter, in the order chosen (ADR-0015), in one row that
+     * scrolls sideways. The group headings of ADR-0008 are left out: the person's order can mix the groups.
+     */
     private View checkboxRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(dp(12), dp(4), dp(12), dp(4));
-        for (Library.Group group : Library.groups(db)) {
-            TextView heading = new TextView(this);
-            heading.setText(group.heading());
-            heading.setTypeface(Typeface.DEFAULT_BOLD);
-            heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            heading.setPadding(row.getChildCount() == 0 ? 0 : dp(24), 0, dp(8), 0);
-            row.addView(heading, centered());
-            for (Library.Commentary commentary : group.commentaries()) {
-                CheckBox box = new CheckBox(this);
-                box.setText(commentary.label());
-                box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-                box.setPadding(0, 0, dp(12), 0);
-                box.setChecked(ticked.contains(commentary.id()));
-                // Ticking only chooses what to read: it never changes what plays (ADR-0013).
-                box.setOnCheckedChangeListener((view, checked) -> {
-                    if (checked) {
-                        ticked.add(commentary.id());
-                    } else {
-                        ticked.remove(commentary.id());
-                    }
-                    refresh();
-                });
-                row.addView(box, centered());
-            }
+        for (Library.Commentary commentary : here) {
+            CheckBox box = new CheckBox(this);
+            box.setText(commentary.label());
+            box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            box.setPadding(0, 0, dp(12), 0);
+            box.setChecked(ticked.contains(commentary.id()));
+            // Ticking only chooses what to read: it never changes what plays (ADR-0013).
+            box.setOnCheckedChangeListener((view, checked) -> {
+                if (checked) {
+                    ticked.add(commentary.id());
+                } else {
+                    ticked.remove(commentary.id());
+                }
+                refresh();
+            });
+            row.addView(box, centered());
         }
         HorizontalScrollView scroller = new HorizontalScrollView(this);
         scroller.addView(row);
@@ -201,18 +198,16 @@ public class ReadingActivity extends Activity {
         return params;
     }
 
-    /** Lay out the ticked commentaries again, in the checkbox row's order, keeping the scroll position. */
+    /** Lay out the ticked commentaries again, in the chosen order, keeping the scroll position. */
     private void refresh() {
         int first = page.getFirstVisiblePosition();
         View top = page.getChildAt(0);
         int offset = top == null ? 0 : top.getTop();
 
         blocks.clear();
-        for (Library.Group group : Library.groups(db)) {
-            for (Library.Commentary commentary : group.commentaries()) {
-                if (ticked.contains(commentary.id())) {
-                    addCommentary(commentary, Library.entries(db, chapterId, commentary.id()));
-                }
+        for (Library.Commentary commentary : here) {
+            if (ticked.contains(commentary.id())) {
+                addCommentary(commentary, Library.entries(db, chapterId, commentary.id()));
             }
         }
         if (blocks.isEmpty()) {

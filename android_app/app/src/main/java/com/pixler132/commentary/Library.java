@@ -8,8 +8,10 @@ import android.database.sqlite.SQLiteException;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /** Reads commentaries.db, exactly as the PC serves it, opened read-only (ADR-0004, ADR-0012). */
@@ -38,7 +40,15 @@ public final class Library {
     public static synchronized SQLiteDatabase open(Context context) {
         if (db == null) {
             File file = DataPlace.database(context);
-            if (file == null || !file.isFile()) {
+            if (file == null) {
+                return null;
+            }
+            // A database the updater downloaded while the old one was open takes its place now (ADR-0014).
+            File waiting = new File(file.getParentFile(), Updater.NEW_DATABASE);
+            if (waiting.isFile() && !waiting.renameTo(file) && !(file.delete() && waiting.renameTo(file))) {
+                return null;
+            }
+            if (!file.isFile()) {
                 return null;
             }
             try {
@@ -124,6 +134,26 @@ public final class Library {
         }
         groups = List.copyOf(result);
         return groups;
+    }
+
+    /** The commentaries with comments on a chapter, of those in the groups (word notes alone don't count). */
+    public static List<Commentary> onChapter(SQLiteDatabase db, int chapterId) {
+        Set<Integer> ids = new HashSet<>();
+        try (Cursor c = db.rawQuery("SELECT DISTINCT commentary_id FROM entry WHERE chapter_id = ?",
+                new String[] {String.valueOf(chapterId)})) {
+            while (c.moveToNext()) {
+                ids.add(c.getInt(0));
+            }
+        }
+        List<Commentary> result = new ArrayList<>();
+        for (Group group : groups(db)) {
+            for (Commentary commentary : group.commentaries()) {
+                if (ids.contains(commentary.id())) {
+                    result.add(commentary);
+                }
+            }
+        }
+        return result;
     }
 
     public static List<Entry> entries(SQLiteDatabase db, int chapterId, int commentaryId) {

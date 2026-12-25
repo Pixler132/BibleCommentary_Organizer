@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -18,6 +20,7 @@ import java.util.List;
 
 /** The first screen: the 66 books, under Old and New Testament headings. */
 public class BooksActivity extends Activity {
+
     /** A row is a heading (book == null) or a book. */
     private record Row(String heading, Library.Book book) {}
 
@@ -75,6 +78,18 @@ public class BooksActivity extends Activity {
                     .putExtra(ChaptersActivity.BOOK_NAME, book.name()));
         });
         setContentView(list);
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        menu.add(R.string.updates).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        startActivity(new Intent(this, UpdateActivity.class));
+        return true;
     }
 
     private int dp(int value) {

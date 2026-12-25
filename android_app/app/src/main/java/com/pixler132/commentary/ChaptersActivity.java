@@ -53,7 +53,8 @@ public class ChaptersActivity extends Activity {
             }
         });
         grid.setOnItemClickListener((parent, view, position, id) -> startActivity(
-                new Intent(this, ReadingActivity.class)
+                // The first chapter after the app starts asks which commentaries, in what order (ADR-0015).
+                new Intent(this, Reading.chosen() ? ReadingActivity.class : ChooseActivity.class)
                         .putExtra(ReadingActivity.CHAPTER_ID, chapters.get(position).id())
                         .putExtra(ReadingActivity.TITLE, getIntent().getStringExtra(BOOK_NAME) + " "
                                 + chapters.get(position).number())));

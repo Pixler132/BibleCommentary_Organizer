@@ -2,7 +2,19 @@
 <resources>
     <string name="app_name">Commentaries</string>
     <string name="no_card">The SD card is missing.\n\nThe commentaries and their audio are kept on the card. Put it back in, then open the app again.</string>
-    <string name="no_database">No database yet.\n\nExpected at:\n%1$s</string>
+    <string name="updates">Updates</string>
+    <string name="update_check">Update</string>
+    <string name="update_stop">Stop</string>
+    <string name="update_commentaries">Commentaries to download</string>
+    <string name="update_all_until_database">All of them, until the database is on the card.</string>
+    <string name="update_commentaries_note">Unticking a commentary stops new downloads for it. What is already on the card stays.</string>
+    <string name="update_address">The PC\'s address</string>
+    <string name="update_address_note">The app finds the PC on the home Wi-Fi by itself. If it can\'t, type the PC\'s address here, such as 192.168.1.8 or 192.168.1.8:8765.</string>
+    <string name="choose_help">Tap the commentaries to read. Drag them by \u2261 into the order you want them in.</string>
+    <string name="choose_none">No commentary has comments on this chapter.</string>
+    <string name="choose_read">Read</string>
+    <string name="choose_drag">Drag to move</string>
+    <string name="no_database">No database yet.\n\nExpected at:\n%1$s\n\nUpdates (top right) downloads it from the PC.</string>
     <string name="chapter_title">%1$s: chapters</string>
     <string name="tick_to_read">Tick a commentary above to read it here.</string>
     <string name="nothing_on_chapter">Nothing on this chapter.</string>

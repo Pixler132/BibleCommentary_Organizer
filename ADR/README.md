@@ -18,3 +18,5 @@ If a decision changes, write a new ADR and mark the old one as superseded; don't
 | [0011](ADR-0011-Audio_Player.md) | The app plays the audio as it is, and skips what isn't made yet |
 | [0012](ADR-0012-Tablet_App_Plan.md) | Plan: a tablet app fed by this PC over Wi-Fi, built in eight chunks (proposed) |
 | [0013](ADR-0013-Queue_And_Places.md) | The tablet's queue: add to the end, remove with a warning, places kept; Genesis as the test set |
+| [0014](ADR-0014-Tablet_Updater.md) | The tablet's updater: files checked by sha256 with an index, Update fetches whole chapters, redone until the checksum matches |
+| [0015](ADR-0015-Choosing_Commentaries_To_Read.md) | Tablet: the first chapter asks which commentaries and in what order; the top row lists only those on the chapter |

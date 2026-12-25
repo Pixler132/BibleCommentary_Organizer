@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain HTTP to the PC's sync server on the home network (ADR-0012, ADR-0014). The server's address comes
+     from mDNS or is typed in, so it is an IP address that can't be listed here as a domain; cleartext is
+     allowed for the whole app instead. The app talks to nothing else, and the content is public domain. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -199,7 +199,10 @@ def announce(port):
     if shutil.which("avahi-publish") is None:
         print("avahi-publish not found: the tablet will need the address typed in")
         return None
-    return subprocess.Popen(["avahi-publish", "-s", "Bible commentary audio", SERVICE_TYPE, str(port)])
+    # The TXT record must not be empty: Android 15's NsdService fails on it ("Key cannot be empty") and
+    # stops the whole discovery (seen 2026-12-25). One key=value entry avoids that.
+    return subprocess.Popen(["avahi-publish", "-s", "Bible commentary audio", SERVICE_TYPE, str(port),
+                             "path=/manifest.json"])
 
 
 def main():
