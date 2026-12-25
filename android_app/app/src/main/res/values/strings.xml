@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Commentaries</string>
+    <string name="no_card">The SD card is missing.\n\nThe commentaries and their audio are kept on the card. Put it back in, then open the app again.</string>
     <string name="no_database">No database yet.\n\nExpected at:\n%1$s</string>
     <string name="chapter_title">%1$s: chapters</string>
     <string name="tick_to_read">Tick a commentary above to read it here.</string>

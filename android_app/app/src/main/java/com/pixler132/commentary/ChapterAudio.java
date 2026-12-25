@@ -37,9 +37,14 @@ public final class ChapterAudio {
         this.start = start;
     }
 
-    /** The .opus path, as the renderer and the PC's manifest lay it out: code/01-GEN/GEN-001.opus. */
+    /** The .opus path, as the renderer and the PC's manifest lay it out: code/01-GEN/GEN-001.opus.
+     *  Null when the card is missing. */
     static File soundFile(Context context, String commentaryCode, int bookId, String bookCode, int chapter) {
-        return new File(DataPlace.bulkFolder(context), String.format(Locale.ROOT, "audio/%s/%02d-%s/%s-%03d.opus",
+        File folder = DataPlace.bulkFolder(context);
+        if (folder == null) {
+            return null;
+        }
+        return new File(folder, String.format(Locale.ROOT, "audio/%s/%02d-%s/%s-%03d.opus",
                 commentaryCode, bookId, bookCode, bookCode, chapter));
     }
 
@@ -50,6 +55,9 @@ public final class ChapterAudio {
             return null;
         }
         File sound = soundFile(context, commentaryCode, bookId, bookCode, chapter);
+        if (sound == null) {
+            return null;
+        }
         String name = sound.getName();
         File record = new File(sound.getParentFile(), name.substring(0, name.length() - 5) + ".json");
         try {

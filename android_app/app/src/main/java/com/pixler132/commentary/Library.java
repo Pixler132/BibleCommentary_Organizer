@@ -34,11 +34,11 @@ public final class Library {
 
     private Library() {}
 
-    /** The open database, or null when it hasn't been pushed or downloaded yet. */
+    /** The open database, or null when the card is missing or the database isn't on it yet. */
     public static synchronized SQLiteDatabase open(Context context) {
         if (db == null) {
             File file = DataPlace.database(context);
-            if (!file.isFile()) {
+            if (file == null || !file.isFile()) {
                 return null;
             }
             try {

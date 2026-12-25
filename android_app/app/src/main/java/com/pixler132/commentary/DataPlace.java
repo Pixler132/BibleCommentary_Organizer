@@ -1,27 +1,37 @@
 package com.pixler132.commentary;
 
 import android.content.Context;
+import android.os.Environment;
 
 import java.io.File;
 
 /**
  * The one place that decides where the app's data lives (ADR-0012).
  *
- * While the app is being built, the data is in the app's own folder on internal storage
- * (/sdcard/Android/data/com.pixler132.commentary/files), where adb can push the database without root.
- * At the end the bulk moves to the SD card: change {@link #bulkFolder} to the removable entry of
- * getExternalFilesDirs. No storage permission is needed for either.
+ * The audio and commentaries.db are in the app's own folder on the SD card: the removable entry of
+ * getExternalFilesDirs (/storage/<card id>/Android/data/com.pixler132.commentary/files). Asking for it is
+ * what makes Android create that folder. No storage permission is needed. When no card is mounted there
+ * is no bulk folder, and the app says the card is missing.
  * The user's own data (queue, bookmarks) stays in internal storage, in getFilesDir().
  */
 public final class DataPlace {
     private DataPlace() {}
 
-    /** The audio and commentaries.db. */
+    /** The audio and commentaries.db, on the SD card; null when no card is mounted. */
     public static File bulkFolder(Context context) {
-        return context.getExternalFilesDir(null);
+        for (File folder : context.getExternalFilesDirs(null)) {
+            // An entry is null while its volume is unavailable.
+            if (folder != null && Environment.isExternalStorageRemovable(folder)
+                    && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(folder))) {
+                return folder;
+            }
+        }
+        return null;
     }
 
+    /** commentaries.db, or null when no card is mounted. */
     public static File database(Context context) {
-        return new File(bulkFolder(context), "commentaries.db");
+        File folder = bulkFolder(context);
+        return folder == null ? null : new File(folder, "commentaries.db");
     }
 }

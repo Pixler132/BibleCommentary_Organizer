@@ -12,6 +12,7 @@ import android.widget.BaseAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,7 +27,9 @@ public class BooksActivity extends Activity {
         SQLiteDatabase db = Library.open(this);
         if (db == null) {
             TextView message = new TextView(this);
-            message.setText(getString(R.string.no_database, DataPlace.database(this).getPath()));
+            File file = DataPlace.database(this);
+            message.setText(file == null ? getString(R.string.no_card)
+                    : getString(R.string.no_database, file.getPath()));
             message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
             message.setGravity(Gravity.CENTER);
             setContentView(message);
