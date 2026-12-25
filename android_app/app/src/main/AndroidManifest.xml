@@ -24,8 +24,9 @@
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security_config">
 
+        <!-- The front page (ADR-0018) is the first screen; BooksActivity stays exported for adb's am start. -->
         <activity
-            android:name=".BooksActivity"
+            android:name=".HomeActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -33,6 +34,7 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".BooksActivity" android:exported="true" />
         <activity android:name=".ChaptersActivity" android:exported="false" />
         <activity android:name=".ChooseActivity" android:exported="false" />
         <activity android:name=".ReadingActivity" android:exported="false" />

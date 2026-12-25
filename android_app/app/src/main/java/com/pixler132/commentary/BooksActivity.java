@@ -18,7 +18,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The first screen: the 66 books, under Old and New Testament headings. */
+/** The 66 books, under Old and New Testament headings; reached from the front page (ADR-0018). */
 public class BooksActivity extends Activity {
     /** Extra: the book and chapter screens pick a chapter for the queue ("Add more", ADR-0016). */
     static final String PICK = "pick";
@@ -84,9 +84,7 @@ public class BooksActivity extends Activity {
                 startActivity(chapters);
             }
         });
-        if (pick()) {
-            setTitle(R.string.pick_book);
-        }
+        setTitle(pick() ? R.string.pick_book : R.string.books_title);
         setContentView(list);
     }
 
