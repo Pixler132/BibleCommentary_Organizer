@@ -20,3 +20,4 @@ If a decision changes, write a new ADR and mark the old one as superseded; don't
 | [0013](ADR-0013-Queue_And_Places.md) | The tablet's queue: add to the end, remove with a warning, places kept; Genesis as the test set |
 | [0014](ADR-0014-Tablet_Updater.md) | The tablet's updater: files checked by sha256 with an index, Update fetches whole chapters, redone until the checksum matches |
 | [0015](ADR-0015-Choosing_Commentaries_To_Read.md) | Tablet: the first chapter asks which commentaries and in what order; the top row lists only those on the chapter |
+| [0016](ADR-0016-Queue_Filled_From_The_Choice.md) | Tablet: Read fills the queue and plays; "Add more" picks a book and chapter |

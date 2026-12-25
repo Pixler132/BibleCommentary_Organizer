@@ -98,6 +98,14 @@ public class PlayerBar extends LinearLayout {
         time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         time.setFontFeatureSettings("tnum");  // the digits keep their width as they change
         row.addView(time);
+        Button more = new Button(context);   // "Add more": book, then chapter (ADR-0016)
+        more.setAllCaps(false);
+        more.setText(R.string.add_more);
+        more.setOnClickListener(view -> context.startActivity(new Intent(context, BooksActivity.class)
+                .putExtra(BooksActivity.PICK, true)));
+        LayoutParams moreSpace = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        moreSpace.setMarginStart(dp(8));
+        row.addView(more, moreSpace);
         queue = new Button(context);
         queue.setAllCaps(false);
         queue.setOnClickListener(view -> context.startActivity(new Intent(context, QueueActivity.class)));

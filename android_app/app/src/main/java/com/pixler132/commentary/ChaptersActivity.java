@@ -14,7 +14,7 @@ import android.widget.TextView;
 
 import java.util.List;
 
-/** One book's chapters, as a grid of numbers. Tapping one opens it to read. */
+/** One book's chapters, as a grid of numbers. Tapping one opens it to read, or with PICK adds it to the queue. */
 public class ChaptersActivity extends Activity {
     static final String BOOK_ID = "book_id";
     static final String BOOK_NAME = "book_name";
@@ -52,12 +52,32 @@ public class ChaptersActivity extends Activity {
                 return text;
             }
         });
-        grid.setOnItemClickListener((parent, view, position, id) -> startActivity(
-                // The first chapter after the app starts asks which commentaries, in what order (ADR-0015).
-                new Intent(this, Reading.chosen() ? ReadingActivity.class : ChooseActivity.class)
-                        .putExtra(ReadingActivity.CHAPTER_ID, chapters.get(position).id())
-                        .putExtra(ReadingActivity.TITLE, getIntent().getStringExtra(BOOK_NAME) + " "
-                                + chapters.get(position).number())));
+        boolean pick = getIntent().getBooleanExtra(BooksActivity.PICK, false);
+        if (pick) {
+            setTitle(getString(R.string.pick_chapter, getIntent().getStringExtra(BOOK_NAME)));
+        }
+        grid.setOnItemClickListener((parent, view, position, id) -> {
+            int chapterId = chapters.get(position).id();
+            String title = getIntent().getStringExtra(BOOK_NAME) + " " + chapters.get(position).number();
+            if (pick && Reading.chosen()) {
+                // "Add more" (ADR-0016): the chapter goes in the queue with the same choice and order.
+                startActivity(new Intent(this, QueueActivity.class)
+                        .putExtra(QueueActivity.ADD_CHAPTER, chapterId)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                setResult(RESULT_OK);
+                finish();
+                return;
+            }
+            // The first chapter after the app starts asks which commentaries, in what order (ADR-0015).
+            startActivity(new Intent(this, Reading.chosen() ? ReadingActivity.class : ChooseActivity.class)
+                    .putExtra(ReadingActivity.CHAPTER_ID, chapterId)
+                    .putExtra(ReadingActivity.TITLE, title)
+                    .putExtra(BooksActivity.PICK, pick));
+            if (pick) {
+                setResult(RESULT_OK);
+                finish();
+            }
+        });
         setContentView(grid);
     }
 

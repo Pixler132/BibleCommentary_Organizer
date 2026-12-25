@@ -48,6 +48,8 @@ import java.util.TreeMap;
 public class ReadingActivity extends Activity {
     static final String CHAPTER_ID = "chapter_id";
     static final String TITLE = "title";
+    /** Extra from the chooser's Read: put the chapter's ticked commentaries in the queue and play (ADR-0016). */
+    static final String FILL_QUEUE = "fill_queue";
 
     private static final int LINE_COLOR = 0x55808080;  // visible in light and dark mode
     /** The sentence being read, as "speaking" and "speaking_text" in commentary_app/theme.py (ADR-0007). */
@@ -138,6 +140,17 @@ public class ReadingActivity extends Activity {
         screen.addView(rule(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
         bar = new PlayerBar(this);
         bar.setFollower(this::follow);
+        if (state == null && getIntent().getBooleanExtra(FILL_QUEUE, false)) {
+            bar.setOnConnected(controller -> {
+                if (getIntent().getBooleanExtra(FILL_QUEUE, false)) {
+                    getIntent().removeExtra(FILL_QUEUE);   // once, not at every reconnect
+                    if (QueueFill.add(controller, QueueFill.items(this, db, chapterId), true) == 0
+                            && controller.getMediaItemCount() == 0) {
+                        Toast.makeText(this, R.string.nothing_to_queue, Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
         screen.addView(bar);
         setContentView(screen);
         refresh();
@@ -292,16 +305,7 @@ public class ReadingActivity extends Activity {
     }
 
     private MediaItem mediaItem(int commentaryId) {
-        Uri file = Uri.fromFile(audio.get(commentaryId).sound);
-        return new MediaItem.Builder()
-                .setMediaId(mediaId(commentaryId))
-                .setUri(file)
-                .setRequestMetadata(new MediaItem.RequestMetadata.Builder().setMediaUri(file).build())
-                .setMediaMetadata(new MediaMetadata.Builder()
-                        .setTitle(place.bookName() + " " + place.chapter())
-                        .setArtist(commentaries.get(commentaryId).title())
-                        .build())
-                .build();
+        return QueueFill.item(commentaryId, commentaries.get(commentaryId).title(), chapterId, place, audio.get(commentaryId));
     }
 
     /** The item's place in the queue, the one playing first if it is there more than once; or -1. */

@@ -122,7 +122,14 @@ public class ChooseActivity extends Activity {
         read.setText(R.string.choose_read);
         read.setOnClickListener(v -> {
             Reading.choose(rows, tickedHere);
-            startActivity(new Intent(this, ReadingActivity.class).putExtras(getIntent()));
+            if (getIntent().getBooleanExtra(BooksActivity.PICK, false)) {   // from "Add more"
+                startActivity(new Intent(this, QueueActivity.class)
+                        .putExtra(QueueActivity.ADD_CHAPTER, chapterId)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            } else {   // the ticked ones go in the queue and start playing (ADR-0016)
+                startActivity(new Intent(this, ReadingActivity.class).putExtras(getIntent())
+                        .putExtra(ReadingActivity.FILL_QUEUE, true));
+            }
             finish();
         });
         LinearLayout.LayoutParams readPlace = new LinearLayout.LayoutParams(

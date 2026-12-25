@@ -20,6 +20,8 @@ import java.util.List;
 
 /** The first screen: the 66 books, under Old and New Testament headings. */
 public class BooksActivity extends Activity {
+    /** Extra: the book and chapter screens pick a chapter for the queue ("Add more", ADR-0016). */
+    static final String PICK = "pick";
 
     /** A row is a heading (book == null) or a book. */
     private record Row(String heading, Library.Book book) {}
@@ -73,15 +75,39 @@ public class BooksActivity extends Activity {
         });
         list.setOnItemClickListener((parent, view, position, id) -> {
             Library.Book book = rows.get(position).book();
-            startActivity(new Intent(this, ChaptersActivity.class)
+            Intent chapters = new Intent(this, ChaptersActivity.class)
                     .putExtra(ChaptersActivity.BOOK_ID, book.id())
-                    .putExtra(ChaptersActivity.BOOK_NAME, book.name()));
+                    .putExtra(ChaptersActivity.BOOK_NAME, book.name());
+            if (pick()) {
+                startActivityForResult(chapters.putExtra(PICK, true), 1);
+            } else {
+                startActivity(chapters);
+            }
         });
+        if (pick()) {
+            setTitle(R.string.pick_book);
+        }
         setContentView(list);
+    }
+
+    private boolean pick() {
+        return getIntent().getBooleanExtra(PICK, false);
+    }
+
+    /** A chapter was picked: this picking screen is done too. */
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (result == RESULT_OK) {
+            finish();
+        }
     }
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
+        if (pick()) {
+            return false;
+        }
         menu.add(R.string.updates).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         return true;
     }

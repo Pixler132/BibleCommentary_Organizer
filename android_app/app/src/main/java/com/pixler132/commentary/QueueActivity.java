@@ -3,6 +3,8 @@ package com.pixler132.commentary;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -12,6 +14,7 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.media3.common.C;
@@ -32,6 +35,8 @@ import java.util.List;
  * The queue is PlayerService's playlist, so this screen only shows and changes that.
  */
 public class QueueActivity extends Activity {
+    /** Extra from "Add more": a chapter id whose ticked commentaries go on the end of the queue (ADR-0016). */
+    static final String ADD_CHAPTER = "add_chapter";
     private static final int LINE_COLOR = 0x55808080;
 
     private PlayerBar bar;
@@ -40,11 +45,16 @@ public class QueueActivity extends Activity {
     private RecyclerView.Adapter<Row> adapter;
     private ItemTouchHelper dragger;
     private int dragFrom = -1, dragTo = -1;
+    /** A chapter waiting to be added once the controller is connected, or 0. */
+    private int pendingChapter;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setTitle(R.string.queue);
+        if (state == null) {
+            pendingChapter = getIntent().getIntExtra(ADD_CHAPTER, 0);
+        }
 
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
@@ -123,10 +133,32 @@ public class QueueActivity extends Activity {
                     }
                 }
             });
+            addPending();
             reload();
         });
         screen.addView(bar);
         setContentView(screen);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        pendingChapter = intent.getIntExtra(ADD_CHAPTER, 0);
+        addPending();
+    }
+
+    /** "Add more": the picked chapter's ticked commentaries go on the end; what is playing plays on. */
+    private void addPending() {
+        MediaController controller = bar.controller();
+        SQLiteDatabase db = Library.open(this);
+        if (pendingChapter == 0 || controller == null || db == null) {
+            return;
+        }
+        List<MediaItem> items = QueueFill.items(this, db, pendingChapter);
+        pendingChapter = 0;
+        int added = QueueFill.add(controller, items, false);
+        Toast.makeText(this, items.isEmpty() ? getString(R.string.nothing_to_queue)
+                : getResources().getQuantityString(R.plurals.added_to_queue, added, added), Toast.LENGTH_SHORT).show();
     }
 
     @Override
