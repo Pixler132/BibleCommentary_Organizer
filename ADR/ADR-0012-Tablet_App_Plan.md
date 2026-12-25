@@ -19,6 +19,10 @@ Set by the owner:
 - A queue: line up other sections to play after the current one.
 - Timestamps, and bookmarks of the last place heard, so a section can be played again.
 - An updater that sees this PC and fetches audio as it finishes rendering.
+- **The player is Media3** (ExoPlayer in a `MediaSessionService`, foreground type `mediaPlayback`), so AndroidX
+  and outside libraries may come in (owner, 2026-12-25: "we can bring things in"). Playback goes on with the
+  screen off, and the queue is its playlist.
+- The tablet's SD card is cleared of the earlier owner's files as part of this work (owner, 2026-12-25).
 
 Proposed while planning (the owner can change these):
 
@@ -38,8 +42,6 @@ Proposed while planning (the owner can change these):
   database updates arrive the same way as audio. A setting chooses which commentaries to fetch.
 - **Two databases on the tablet.** `commentaries.db` exactly as served, opened read-only (as ADR-0004).
   `user.db` for the app's own data: queue, last-heard places, bookmarks, settings.
-- **The player.** Media3 (ExoPlayer in a `MediaSessionService`, foreground type `mediaPlayback`). Playback
-  goes on with the screen off, and the queue is its playlist. This brings in AndroidX, which Music_App avoids.
 - **Reading.** The same rules as the desktop app: groups from ADR-0008, verse labels from ADR-0004, and the
   sentence being read highlighted from the `.json` (ADR-0011). Tapping a sentence plays from it.
 - **Last heard and bookmarks.** Save the place every 5 seconds while playing, and on pause, skip and stop,
@@ -65,8 +67,7 @@ Each chunk ends with a commit and a handoff. A decision made inside a chunk gets
 
 ## Consequences
 
-- To be settled by the owner before chunk 4: Media3, which needs AndroidX and downloads, or the plain framework
-  player, which needs more code of our own.
+- Media3 brings in AndroidX (`android.useAndroidX=true`) and needs downloads the first time it builds.
 - Not yet tested: whether ExoPlayer on the tablet plays the `.opus` extension. That is the first step of chunk 4.
 - The total size on the card depends on ADR-0010's bitrate, which is still not confirmed: about 48 GB at 32 kbps.
 - Anyone on the home Wi-Fi can read what the server serves while it runs: only public domain texts and audio.

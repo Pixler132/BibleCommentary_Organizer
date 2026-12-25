@@ -108,7 +108,7 @@ matching Python's `json.dumps` exactly would be easy to get wrong.
 
 ## Still open
 
-- Media3 or plain framework (section 1): owner.
+- ~~Media3 or plain framework~~: Media3, owner 2026-12-25.
 - Whether `.opus` plays in ExoPlayer on this tablet: test in chunk 4.
 - ADR-0010's bitrate is still not confirmed. It sets the total size on the card.
 

@@ -42,3 +42,4 @@ tick a commentary, then use the player under the text.
 | `reference/` | the list of commentaries, and the original files |
 | `ADR/` | what was decided, and why |
 | `Notes/` | the research behind the decisions |
+| `Log/` | Claude's working log: what was done each session, and why |

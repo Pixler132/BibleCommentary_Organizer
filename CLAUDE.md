@@ -57,6 +57,11 @@ noted beside them.
 A repository cloned for study goes in `~/Documents/GitHub/Test_Repos/<repo-name>/`, never
 inside this project.
 
+## The working log
+
+Claude keeps a log in `Log/YYYY-MM-DD.md` as it works: what it did, what it found, and why
+(owner, 2026-12-25). Write in it during the session, not only at the end. No secrets in it. See `Log/README.md`.
+
 ## Handoffs
 
 At the end of a session, use the `handoff` skill (`.claude/skills/handoff/`), copied from
