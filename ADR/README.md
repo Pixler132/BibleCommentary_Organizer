@@ -16,3 +16,4 @@ If a decision changes, write a new ADR and mark the old one as superseded; don't
 | [0009](ADR-0009-Packed_Database_In_Git.md) | A packed copy of the database in git |
 | [0010](ADR-0010-Audio_Rendering.md) | Audio rendered by a separate program, one file per chapter |
 | [0011](ADR-0011-Audio_Player.md) | The app plays the audio as it is, and skips what isn't made yet |
+| [0012](ADR-0012-Tablet_App_Plan.md) | Plan: a tablet app fed by this PC over Wi-Fi, built in eight chunks (proposed) |
