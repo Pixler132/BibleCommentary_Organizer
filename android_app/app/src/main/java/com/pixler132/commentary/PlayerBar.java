@@ -2,12 +2,14 @@ package com.pixler132.commentary;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -23,6 +25,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * The player along the bottom of the screen (ADR-0012): what is playing, play/pause, a seek bar and the
@@ -39,12 +42,14 @@ public class PlayerBar extends LinearLayout {
 
     private final TextView title, time;
     private final ImageButton play;
+    private final Button queue;
     private final SeekBar seek;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
     private ListenableFuture<MediaController> future;
     private MediaController controller;
     private Follower follower;
+    private Consumer<MediaController> onConnected;
     private boolean dragging;
 
     public PlayerBar(Context context) {
@@ -93,12 +98,28 @@ public class PlayerBar extends LinearLayout {
         time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         time.setFontFeatureSettings("tnum");  // the digits keep their width as they change
         row.addView(time);
+        queue = new Button(context);
+        queue.setAllCaps(false);
+        queue.setOnClickListener(view -> context.startActivity(new Intent(context, QueueActivity.class)));
+        LayoutParams queueSpace = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        queueSpace.setMarginStart(dp(8));
+        row.addView(queue, queueSpace);
         addView(row);
         show();
     }
 
     public void setFollower(Follower follower) {
         this.follower = follower;
+    }
+
+    /** The queue screen hides the bar's own button that opens it. */
+    public void setQueueButton(boolean shown) {
+        queue.setVisibility(shown ? VISIBLE : GONE);
+    }
+
+    /** Run once each time the controller connects. */
+    public void setOnConnected(Consumer<MediaController> onConnected) {
+        this.onConnected = onConnected;
     }
 
     /** The controller, or null until it has connected. */
@@ -124,6 +145,9 @@ public class PlayerBar extends LinearLayout {
                 }
             });
             show();
+            if (onConnected != null) {
+                onConnected.accept(controller);
+            }
             tick();
         }, MoreExecutors.directExecutor());
     }
@@ -169,6 +193,8 @@ public class PlayerBar extends LinearLayout {
         boolean playing = controller != null && controller.isPlaying();
         play.setImageResource(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
         play.setContentDescription(getContext().getString(playing ? R.string.pause : R.string.play));
+        int count = controller == null ? 0 : controller.getMediaItemCount();
+        queue.setText(getContext().getString(R.string.queue_button, count));
         MediaItem item = controller == null ? null : controller.getCurrentMediaItem();
         boolean loaded = item != null;
         play.setEnabled(loaded);

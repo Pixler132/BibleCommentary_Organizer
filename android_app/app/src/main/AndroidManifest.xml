@@ -22,6 +22,7 @@
 
         <activity android:name=".ChaptersActivity" android:exported="false" />
         <activity android:name=".ReadingActivity" android:exported="false" />
+        <activity android:name=".QueueActivity" android:exported="false" />
 
         <service
             android:name=".PlayerService"

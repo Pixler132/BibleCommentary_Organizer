@@ -33,4 +33,6 @@ dependencies {
     val media3 = "1.11.2"
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-session:$media3")
+    // The queue screen: drag to reorder with ItemTouchHelper (ADR-0013).
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
 }

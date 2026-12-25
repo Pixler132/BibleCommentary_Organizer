@@ -33,3 +33,7 @@ Set by the owner, 2026-12-25:
 - The reading screen needs an "Add to queue" for each commentary shown; chunk 4 adds it with the player.
 - The confirmation needs the place to show, so the player must know the position of the item playing at
   any time, not only when it saves.
+- The queue screen (drag by the handle to reorder, tap to play, cross to remove) was built with chunk 4,
+  ahead of ADR-0012's chunk 6, at the owner's request (2026-12-25). Keeping the queue across a restart is
+  still chunk 6. Until "Last heard" exists (chunk 7), the warning for removing the item playing says only
+  "This stops playback. You were at 12:34."; the words about "Last heard" are added with it.

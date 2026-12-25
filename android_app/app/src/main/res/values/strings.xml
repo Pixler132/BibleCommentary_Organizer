@@ -12,4 +12,15 @@
     <string name="nothing_playing">Nothing playing. Use “Add to queue” above, or tap a sentence.</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
+    <string name="queue">Queue</string>
+    <string name="queue_button">Queue (%1$d)</string>
+    <string name="queue_empty">Queue: empty</string>
+    <string name="queue_count">Queue: %1$d</string>
+    <string name="queue_playing">%1$s · playing, %2$s</string>
+    <string name="queue_paused">%1$s · paused at %2$s</string>
+    <string name="drag_to_move">Drag to move</string>
+    <string name="remove">Remove</string>
+    <string name="remove_playing_title">Remove what is playing?</string>
+    <!-- ADR-0013's wording adds that the place stays saved in "Last heard": add that when chunk 7 saves it. -->
+    <string name="remove_playing">This stops playback. You were at %1$s.</string>
 </resources>
