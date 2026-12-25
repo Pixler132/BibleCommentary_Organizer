@@ -1,6 +1,7 @@
 package com.pixler132.commentary;
 
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -12,6 +13,9 @@ import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
+import androidx.media3.session.SessionCommand;
+import androidx.media3.session.SessionCommands;
+import androidx.media3.session.SessionResult;
 
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -24,11 +28,20 @@ import java.util.List;
  * The player (ADR-0012): ExoPlayer in a MediaSessionService, so it goes on with the screen off and shows
  * the usual media notification. Its playlist is the queue (ADR-0013). The screens control it through a
  * MediaController (PlayerBar). The queue and the place in it are kept in user.db (ADR-0018): loaded when the
- * service starts, saved as they change and every 5 seconds while playing.
+ * service starts, saved as they change and every 5 seconds while playing. There can be several queues
+ * (ADR-0019); the screens switch, start and delete them with the custom commands below, so the service saves
+ * the place of the queue it is leaving before it loads another.
  */
 public class PlayerService extends MediaSessionService {
+    /** Custom commands; the queue's id goes in the extra QUEUE_ID (switch and delete). */
+    static final String SWITCH_QUEUE = "com.pixler132.commentary.SWITCH_QUEUE";
+    static final String NEW_QUEUE = "com.pixler132.commentary.NEW_QUEUE";
+    static final String DELETE_QUEUE = "com.pixler132.commentary.DELETE_QUEUE";
+    static final String QUEUE_ID = "queue_id";
     private static final long SAVE_EVERY_MS = 5000;
     private MediaSession session;
+    /** The queue the player holds; -1 while one is being deleted (nothing is saved then). */
+    private long queueId = -1;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable saveTick = this::saveTick;
 
@@ -55,8 +68,38 @@ public class PlayerService extends MediaSessionService {
                 }
                 return Futures.immediateFuture(playable);
             }
+
+            @Override
+            public MediaSession.ConnectionResult onConnect(MediaSession mediaSession,
+                    MediaSession.ControllerInfo controller) {
+                SessionCommands commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                        .add(new SessionCommand(SWITCH_QUEUE, Bundle.EMPTY))
+                        .add(new SessionCommand(NEW_QUEUE, Bundle.EMPTY))
+                        .add(new SessionCommand(DELETE_QUEUE, Bundle.EMPTY))
+                        .build();
+                return new MediaSession.ConnectionResult.AcceptedResultBuilder(mediaSession)
+                        .setAvailableSessionCommands(commands).build();
+            }
+
+            @Override
+            public ListenableFuture<SessionResult> onCustomCommand(MediaSession mediaSession,
+                    MediaSession.ControllerInfo controller, SessionCommand command, Bundle args) {
+                Player p = mediaSession.getPlayer();
+                switch (command.customAction) {
+                    case SWITCH_QUEUE -> switchTo(p, args.getLong(QUEUE_ID));
+                    case NEW_QUEUE -> newQueue(p);
+                    case DELETE_QUEUE -> delete(p, args.getLong(QUEUE_ID));
+                    default -> {
+                        return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED));
+                    }
+                }
+                return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+            }
         }).build();
-        restore(player);
+        UserDb db = UserDb.get(this);
+        queueId = db.currentQueueId();
+        db.deleteEmptyQueues(queueId);
+        load(player, db.load(queueId));
         player.addListener(new Player.Listener() {
             @Override
             public void onEvents(Player p, Player.Events events) {
@@ -77,9 +120,51 @@ public class PlayerService extends MediaSessionService {
         });
     }
 
-    /** The kept queue, paused at the kept place; items whose file is gone from the card are left out. */
-    private void restore(Player player) {
-        UserDb.Saved saved = UserDb.get(this).load();
+    /** Leaves the current queue (its place saved) for another, paused at that one's place. */
+    private void switchTo(Player player, long id) {
+        if (id == queueId) {
+            return;
+        }
+        player.pause();
+        savePlace(player);
+        UserDb db = UserDb.get(this);
+        queueId = id;
+        db.setCurrent(id);
+        load(player, db.load(id));
+        db.deleteEmptyQueues(id);
+    }
+
+    /** Keeps the current queue with its place and starts an empty one, unless the current one is empty. */
+    private void newQueue(Player player) {
+        if (player.getMediaItemCount() == 0) {
+            return;
+        }
+        player.pause();
+        savePlace(player);
+        UserDb db = UserDb.get(this);
+        queueId = db.newQueue();
+        db.setCurrent(queueId);
+        player.clearMediaItems();
+    }
+
+    /** Deletes a queue (the screens ask first). Deleting the current one stops it and loads the newest other. */
+    private void delete(Player player, long id) {
+        UserDb db = UserDb.get(this);
+        if (id != queueId) {
+            db.deleteQueue(id);
+            return;
+        }
+        queueId = -1;   // nothing is saved into the queue being deleted
+        player.stop();
+        db.deleteQueue(id);
+        long next = db.newestQueue();
+        queueId = next >= 0 ? next : db.newQueue();
+        db.setCurrent(queueId);
+        load(player, db.load(queueId));
+    }
+
+    /** A kept queue into the player, paused at its place; items whose file is gone from the card are left out. */
+    private void load(Player player, UserDb.Saved saved) {
         List<MediaItem> items = new ArrayList<>();
         int index = 0;
         long position = 0;
@@ -105,6 +190,7 @@ public class PlayerService extends MediaSessionService {
                     .build());
         }
         if (items.isEmpty()) {
+            player.clearMediaItems();
             return;
         }
         if (index >= items.size()) {
@@ -116,6 +202,9 @@ public class PlayerService extends MediaSessionService {
     }
 
     private void saveQueue(Player player) {
+        if (queueId < 0) {
+            return;
+        }
         List<UserDb.Item> items = new ArrayList<>();
         for (int i = 0; i < player.getMediaItemCount(); i++) {
             MediaItem item = player.getMediaItemAt(i);
@@ -126,12 +215,12 @@ public class PlayerService extends MediaSessionService {
             items.add(new UserDb.Item(item.mediaId, uri.getPath(),
                     String.valueOf(item.mediaMetadata.title), String.valueOf(item.mediaMetadata.artist)));
         }
-        UserDb.get(this).saveQueue(items);
+        UserDb.get(this).saveQueue(queueId, items);
     }
 
     private void savePlace(Player player) {
-        if (player.getMediaItemCount() > 0) {
-            UserDb.get(this).savePlace(player.getCurrentMediaItemIndex(), player.getCurrentPosition());
+        if (queueId >= 0 && player.getMediaItemCount() > 0) {
+            UserDb.get(this).savePlace(queueId, player.getCurrentMediaItemIndex(), player.getCurrentPosition());
         }
     }
 

@@ -11,6 +11,16 @@
     <string name="home_up_next">Up next</string>
     <string name="home_more">and %1$d more</string>
     <string name="books_title">Books of the Bible</string>
+    <string name="new_queue">New queue</string>
+    <string name="other_queues">Other queues</string>
+    <string name="queue_place">At %1$s, %2$s \u00b7 %3$s \u00b7 %4$s</string>
+    <plurals name="items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="delete_queue_title">Delete this queue?</string>
+    <string name="delete_queue">%1$s\n%2$s\n\nThe queue and the place reached in it are deleted. This can\'t be undone.</string>
+    <string name="delete">Delete</string>
     <string name="home_browse">Browse the Bible</string>
     <string name="home_empty">Nothing in the queue yet. Browse the Bible, pick a chapter, tick the commentaries and press Read.</string>
     <string name="update_check">Update</string>

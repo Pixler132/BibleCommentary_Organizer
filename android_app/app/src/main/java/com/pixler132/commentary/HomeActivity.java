@@ -1,6 +1,7 @@
 package com.pixler132.commentary;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Typeface;
@@ -12,6 +13,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -19,12 +21,18 @@ import android.widget.TextView;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.session.MediaController;
+import androidx.media3.session.SessionCommand;
+import androidx.media3.session.SessionResult;
+
+import com.google.common.util.concurrent.ListenableFuture;
 
 import java.io.File;
+import java.util.List;
 
 /**
  * The first screen (ADR-0018): "Continue listening" with the last audio and its place, the next items of the
- * queue, and the way into the books. The queue itself is kept by PlayerService in user.db.
+ * queue, the other queues (ADR-0019), and the way into the books. The queues are kept by PlayerService in
+ * user.db; this screen switches, starts and deletes them through its custom commands.
  */
 public class HomeActivity extends Activity {
     private static final int UP_NEXT = 4;
@@ -34,7 +42,10 @@ public class HomeActivity extends Activity {
     private TextView commentary, chapter, time, empty;
     private LinearLayout card, upNext;
     private TextView upNextHeading;
-    private Button go, read, queue;
+    private Button go, read, queue, newQueue;
+    private ImageButton deleteCurrent;
+    private LinearLayout others;
+    private TextView othersHeading;
     private final Updater.Listener badge = this::invalidateOptionsMenu;
 
     @Override
@@ -94,9 +105,29 @@ public class HomeActivity extends Activity {
         upNext = new LinearLayout(this);
         upNext.setOrientation(LinearLayout.VERTICAL);
         column.addView(upNext);
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
         queue = button(0, 17);
         queue.setOnClickListener(v -> startActivity(new Intent(this, QueueActivity.class)));
-        column.addView(queue, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        actions.addView(queue);
+        newQueue = button(R.string.new_queue, 17);
+        newQueue.setOnClickListener(v -> command(PlayerService.NEW_QUEUE, -1));
+        LinearLayout.LayoutParams newSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        newSpace.setMarginStart(dp(12));
+        actions.addView(newQueue, newSpace);
+        deleteCurrent = trash();
+        deleteCurrent.setOnClickListener(v -> confirmDeleteCurrent());
+        LinearLayout.LayoutParams trashSpace = new LinearLayout.LayoutParams(dp(48), dp(48));
+        trashSpace.setMarginStart(dp(12));
+        actions.addView(deleteCurrent, trashSpace);
+        column.addView(actions);
+
+        othersHeading = heading(R.string.other_queues);
+        column.addView(othersHeading);
+        others = new LinearLayout(this);
+        others.setOrientation(LinearLayout.VERTICAL);
+        column.addView(others);
 
         Button browse = button(R.string.home_browse, 20);
         browse.setOnClickListener(v -> startActivity(new Intent(this, BooksActivity.class)));
@@ -112,7 +143,10 @@ public class HomeActivity extends Activity {
         screen.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         bar = new PlayerBar(this);
         bar.setFollower(player -> show());   // several times a second: the time and the button follow
-        bar.setOnConnected(controller -> show());
+        bar.setOnConnected(controller -> {
+            show();
+            showOthers();
+        });
         screen.addView(bar);
         setContentView(screen);
         show();
@@ -209,6 +243,93 @@ public class HomeActivity extends Activity {
         }
         queue.setText(getString(R.string.queue_button, count));
         queue.setVisibility(count > 0 ? LinearLayout.VISIBLE : LinearLayout.GONE);
+        newQueue.setVisibility(count > 0 ? LinearLayout.VISIBLE : LinearLayout.GONE);
+        deleteCurrent.setVisibility(count > 0 ? LinearLayout.VISIBLE : LinearLayout.GONE);
+    }
+
+    /** "Other queues": a row each with its name and place, tap to switch to it, the trash to delete it. */
+    private void showOthers() {
+        UserDb db = UserDb.get(this);
+        List<UserDb.Saved> list = db.otherQueues(db.currentQueueId());
+        othersHeading.setVisibility(list.isEmpty() ? LinearLayout.GONE : LinearLayout.VISIBLE);
+        others.removeAllViews();
+        for (UserDb.Saved saved : list) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout words = new LinearLayout(this);
+            words.setOrientation(LinearLayout.VERTICAL);
+            words.setPadding(0, dp(8), 0, dp(8));
+            TextView name = text(18, false);
+            name.setText(UserDb.name(saved.items()));
+            words.addView(name);
+            TextView where = text(15, false);
+            where.setText(placeOf(saved));
+            words.addView(where);
+            words.setOnClickListener(v -> command(PlayerService.SWITCH_QUEUE, saved.id()));
+            row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            ImageButton bin = trash();
+            bin.setOnClickListener(v -> confirmDelete(saved.id(), UserDb.name(saved.items()), placeOf(saved)));
+            row.addView(bin, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            others.addView(row);
+        }
+    }
+
+    /** "At Adam Clarke, Genesis 1 · 41:42 · 2 items". */
+    private String placeOf(UserDb.Saved saved) {
+        UserDb.Item at = saved.current();
+        String items = getResources().getQuantityString(R.plurals.items, saved.items().size(), saved.items().size());
+        return at == null ? items : getString(R.string.queue_place, UserDb.shortName(at.artist()), at.title(),
+                PlayerBar.clock(saved.positionMs()), items);
+    }
+
+    private void confirmDeleteCurrent() {
+        MediaController controller = bar.controller();
+        MediaItem item = controller == null ? null : controller.getCurrentMediaItem();
+        if (item == null) {
+            return;
+        }
+        UserDb db = UserDb.get(this);
+        long id = db.currentQueueId();
+        String items = getResources().getQuantityString(R.plurals.items, controller.getMediaItemCount(),
+                controller.getMediaItemCount());
+        String place = getString(R.string.queue_place, UserDb.shortName(String.valueOf(item.mediaMetadata.artist)),
+                String.valueOf(item.mediaMetadata.title), PlayerBar.clock(controller.getCurrentPosition()), items);
+        confirmDelete(id, UserDb.name(db.load(id).items()), place);
+    }
+
+    /** "Delete this queue?" with what it holds and where it was; nothing is deleted without Delete. */
+    private void confirmDelete(long id, String name, String place) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.delete_queue_title)
+                .setMessage(getString(R.string.delete_queue, name, place))
+                .setPositiveButton(R.string.delete, (dialog, which) -> command(PlayerService.DELETE_QUEUE, id))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** Sends a queue command to the player service; the screen follows when it is done. */
+    private void command(String action, long queueId) {
+        MediaController controller = bar.controller();
+        if (controller == null) {
+            return;
+        }
+        Bundle args = new Bundle();
+        args.putLong(PlayerService.QUEUE_ID, queueId);
+        ListenableFuture<SessionResult> done = controller.sendCustomCommand(new SessionCommand(action, Bundle.EMPTY), args);
+        done.addListener(() -> {
+            upNext.setTag(null);
+            show();
+            showOthers();
+        }, getMainExecutor());
+    }
+
+    private ImageButton trash() {
+        ImageButton bin = new ImageButton(this);
+        bin.setBackground(null);
+        bin.setImageResource(android.R.drawable.ic_menu_delete);
+        bin.setContentDescription(getString(R.string.delete_queue_title));
+        return bin;
     }
 
     private void continueOrPause() {

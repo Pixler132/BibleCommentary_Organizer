@@ -23,3 +23,4 @@ If a decision changes, write a new ADR and mark the old one as superseded; don't
 | [0016](ADR-0016-Queue_Filled_From_The_Choice.md) | Tablet: Read fills the queue and plays; "Add more" picks a book and chapter |
 | [0017](ADR-0017-App_Updates_From_The_PC.md) | Tablet: the app updates itself from the PC; a yellow "!" when something is new |
 | [0018](ADR-0018-Front_Page_And_Kept_Queue.md) | Tablet: a front page to continue the last audio; the queue and its place kept in user.db |
+| [0019](ADR-0019-Several_Queues.md) | Tablet: several queues, named by what they start with; deleting one always asks first |
