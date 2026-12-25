@@ -38,3 +38,8 @@ Claude's, while building:
 - If this PC's debug keystore is lost, the tablet can't take updates until the app is reinstalled by hand.
 - The quiet check can count more chapters than Update then fetches (22 offered, 10 fetched once); a file
   not yet in the card's index counts as new. Update itself decides by sha256.
+
+## Changed, 2026-12-25 (owner)
+
+- The quiet check runs once, when the app is opened (the front page is created), not on every screen
+  and not on a timer. Tapping the yellow "!" starts Update at once, without the Updates page.

@@ -150,6 +150,9 @@ public class HomeActivity extends Activity {
         screen.addView(bar);
         setContentView(screen);
         show();
+        if (state == null) {
+            Updater.get(this).checkQuietly();   // once as the app opens: the yellow "!" if the PC has something new
+        }
     }
 
     @Override
@@ -161,7 +164,6 @@ public class HomeActivity extends Activity {
         }
         Updater updater = Updater.get(this);
         updater.addListener(badge);
-        updater.checkQuietly();   // the yellow "!" when the PC has something new (ADR-0017)
         invalidateOptionsMenu();
     }
 

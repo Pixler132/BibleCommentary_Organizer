@@ -58,3 +58,8 @@ Claude's, while building:
   and says the PC was not found. The owner allows it in the app's settings.
 - Chapters the manifest no longer lists stay on the card; nothing cleans them up yet.
 - `ACCESS_LOCAL_NETWORK` is asked for only on API 37 and later; the tablet (Android 15) can't test that path.
+
+## Changed, 2026-12-25 (owner)
+
+- No choice of commentaries: every commentary downloads with Update. No typed PC address on the Updates
+  page; the app finds the PC by mDNS, then tries the last address that answered.

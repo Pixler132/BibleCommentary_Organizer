@@ -20,8 +20,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Finds the PC's sync server (ADR-0012): the addresses NsdManager finds for _commentary._tcp, then the typed
- * address, then the last address that answered. Each is tried with a real GET /manifest.json, because avahi also announces the PC's docker
+ * Finds the PC's sync server (ADR-0012): the addresses NsdManager finds for _commentary._tcp, then the last
+ * address that answered. (A typed address was dropped: the owner wants no address on screen, 2026-12-25.) Each is tried with a real GET /manifest.json, because avahi also announces the PC's docker
  * addresses (172.17-19.x), which the tablet can't reach. The first that answers wins.
  */
 final class PcFinder {
@@ -34,12 +34,8 @@ final class PcFinder {
     private PcFinder() {}
 
     /** Runs on a worker thread. Null when nothing answered. */
-    static Found find(Context context, String typed) {
+    static Found find(Context context) {
         Set<String> addresses = new LinkedHashSet<>(discover(context));
-        String own = fromTyped(typed);
-        if (own != null) {
-            addresses.add(own);
-        }
         // mDNS can come back empty (Android 15 once resolved the service from its cache with only the PC's
         // IPv6 link-local address): the address that answered last time is the fallback.
         String last = Settings.lastGood(context);
@@ -57,21 +53,6 @@ final class PcFinder {
             }
         }
         return null;
-    }
-
-    /** "192.168.1.8" or "192.168.1.8:8765" as http://192.168.1.8:8765, or null when nothing was typed. */
-    static String fromTyped(String typed) {
-        String text = typed == null ? "" : typed.trim();
-        if (text.isEmpty()) {
-            return null;
-        }
-        if (text.startsWith("http://")) {
-            text = text.substring(7);
-        }
-        while (text.endsWith("/")) {
-            text = text.substring(0, text.length() - 1);
-        }
-        return "http://" + (text.contains(":") ? text : text + ":" + DEFAULT_PORT);
     }
 
     private static List<String> discover(Context context) {

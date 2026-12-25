@@ -27,11 +27,6 @@
     <string name="update_stop">Stop</string>
     <string name="update_started">Updating from the PC\u2026</string>
     <string name="update_running">Already updating.</string>
-    <string name="update_commentaries">Commentaries to download</string>
-    <string name="update_all_until_database">All of them, until the database is on the card.</string>
-    <string name="update_commentaries_note">Unticking a commentary stops new downloads for it. What is already on the card stays.</string>
-    <string name="update_address">The PC\'s address</string>
-    <string name="update_address_note">The app finds the PC on the home Wi-Fi by itself. If it can\'t, type the PC\'s address here, such as 192.168.1.8 or 192.168.1.8:8765.</string>
     <string name="choose_help">Tap the commentaries to read. Drag them by \u2261 into the order you want them in.</string>
     <string name="choose_none">No commentary has comments on this chapter.</string>
     <string name="choose_read">Read</string>

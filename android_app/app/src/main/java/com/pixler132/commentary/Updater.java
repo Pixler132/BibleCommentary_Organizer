@@ -60,7 +60,7 @@ public final class Updater {
     static final String DATABASE_PATH = "database/commentaries.db";  // as the manifest names it
     static final String NEW_DATABASE = "commentaries.db.new";
     static final String APP_PATH = "app/commentary.apk";              // the app's own new build (ADR-0017)
-    private static final long CHECK_EVERY_MS = 15 * 60 * 1000;
+
     private static final int BLOCK = 1 << 16;
     private static final int TRIES = 3;
     private static Updater instance;
@@ -74,7 +74,7 @@ public final class Updater {
     private long lastShown;
     /** From the last quiet check: what the PC has that the tablet lacks, or null for nothing (ADR-0017). */
     private volatile String available;
-    private long lastCheck;
+    private volatile boolean checking;
 
     private Updater(Context context) {
         this.context = context;
@@ -101,31 +101,34 @@ public final class Updater {
     }
 
     /**
-     * When the app opens: ask the PC, without downloading or hashing anything, whether it has a newer app or
-     * chapters the card lacks. At most every 15 minutes, and never while Update runs.
+     * Once when the app is opened (the front page is created; owner, 2026-12-25: no repeated checks): ask the
+     * PC, without downloading or hashing anything, whether it has a newer app or chapters the card lacks.
+     * Never while Update runs, and not twice at once.
      */
     public synchronized void checkQuietly() {
-        long now = System.currentTimeMillis();
-        if (running || now - lastCheck < CHECK_EVERY_MS) {
+        if (running || checking) {
             return;
         }
-        lastCheck = now;
+        checking = true;
         worker.execute(() -> {
             if (running) {
                 return;
             }
             try {
                 available = check();
+                android.util.Log.i("Updater", "quiet check: " + available);
             } catch (Exception e) {
                 available = null;   // the PC isn't there: nothing to offer
+                android.util.Log.w("Updater", "quiet check failed", e);
             }
+            checking = false;
             show(status, true);
         });
     }
 
     private String check() throws Exception {
         File folder = DataPlace.bulkFolder(context);
-        PcFinder.Found pc = folder == null ? null : PcFinder.find(context, Settings.address(context));
+        PcFinder.Found pc = folder == null ? null : PcFinder.find(context);
         if (pc == null) {
             return null;
         }
@@ -236,7 +239,7 @@ public final class Updater {
         }
         show("Looking for the PC on the home Wi-Fi, then reading its list of chapters.\n"
                 + "Just after the PC's server starts, the list takes some minutes.", true);
-        PcFinder.Found pc = PcFinder.find(context, Settings.address(context));
+        PcFinder.Found pc = PcFinder.find(context);
         if (pc == null) {
             return "The PC was not found. Is the sync server running? If it is, type its address below.";
         }
@@ -306,9 +309,8 @@ public final class Updater {
         }
     }
 
-    /** The database, then each chapter of the commentaries chosen, as the manifest lists them. */
+    /** The database, then every chapter, as the manifest lists them: all commentaries come (owner, 2026-12-25). */
     private List<Unit> units(JSONObject manifest) throws Exception {
-        Set<String> chosen = Settings.commentaries(context);
         List<Unit> units = new ArrayList<>();
         JSONObject database = manifest.getJSONObject("database");
         units.add(new Unit("the database",
@@ -316,9 +318,6 @@ public final class Updater {
         JSONArray chapters = manifest.getJSONArray("chapters");
         for (int i = 0; i < chapters.length(); i++) {
             JSONObject chapter = chapters.getJSONObject(i);
-            if (chosen != null && !chosen.contains(chapter.getString("commentary"))) {
-                continue;
-            }
             List<Item> files = new ArrayList<>();
             for (String kind : new String[] {"audio", "sentences"}) {   // .opus first, then .json
                 JSONObject file = chapter.getJSONObject(kind);

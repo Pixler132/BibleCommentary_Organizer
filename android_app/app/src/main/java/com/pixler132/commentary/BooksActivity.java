@@ -106,7 +106,6 @@ public class BooksActivity extends Activity {
         super.onStart();
         Updater updater = Updater.get(this);
         updater.addListener(badge);
-        updater.checkQuietly();   // the yellow "!" when the PC has something new (ADR-0017)
         invalidateOptionsMenu();
     }
 
