@@ -7,11 +7,12 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The updater's two settings, in SharedPreferences until user.db exists (chunk 6; ADR-0014):
+ * The updater's settings, in SharedPreferences until user.db exists (chunk 6; ADR-0014):
  * the PC's typed address and which commentaries to download.
  */
 final class Settings {
-    private static final String FILE = "settings", ADDRESS = "pc_address", COMMENTARIES = "commentaries";
+    private static final String FILE = "settings", ADDRESS = "pc_address", COMMENTARIES = "commentaries",
+            LAST_GOOD = "pc_last_good";
 
     private Settings() {}
 
@@ -26,6 +27,16 @@ final class Settings {
 
     static void setAddress(Context context, String address) {
         prefs(context).edit().putString(ADDRESS, address.trim()).apply();
+    }
+
+    /** The last address that answered, e.g. http://192.168.1.8:8765; "" when none yet. Not shown: PcFinder
+     *  tries it after what it discovers, for when mDNS comes back empty. */
+    static String lastGood(Context context) {
+        return prefs(context).getString(LAST_GOOD, "");
+    }
+
+    static void setLastGood(Context context, String address) {
+        prefs(context).edit().putString(LAST_GOOD, address).apply();
     }
 
     /** The commentary codes to download, or null for all of them (the default). */

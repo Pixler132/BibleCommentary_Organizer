@@ -104,7 +104,7 @@ public class PlayerBar extends LinearLayout {
         badge.setBackground(null);
         badge.setImageDrawable(new UpdateBadge(dp(28)));
         badge.setContentDescription(context.getString(R.string.updates));
-        badge.setOnClickListener(view -> context.startActivity(new Intent(context, UpdateActivity.class)));
+        badge.setOnClickListener(view -> UpdateNow.start(context));   // updates at once (owner)
         badge.setVisibility(GONE);
         row.addView(badge, new LayoutParams(dp(44), dp(44)));
         Button more = new Button(context);   // "Add more": book, then chapter (ADR-0016)
@@ -126,7 +126,8 @@ public class PlayerBar extends LinearLayout {
     }
 
     private void showBadge() {
-        badge.setVisibility(Updater.get(getContext()).available() != null ? VISIBLE : GONE);
+        Updater updater = Updater.get(getContext());
+        badge.setVisibility(updater.available() != null && !updater.running() ? VISIBLE : GONE);
     }
 
     public void setFollower(Follower follower) {

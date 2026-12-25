@@ -118,6 +118,7 @@ public class BooksActivity extends Activity {
         super.onStop();
     }
 
+    private static final int UPDATE_NOW = 1, UPDATES = 2;
     private final Updater.Listener badge = this::invalidateOptionsMenu;
 
     @Override
@@ -125,19 +126,24 @@ public class BooksActivity extends Activity {
         if (pick()) {
             return false;
         }
-        MenuItem item = menu.add(R.string.updates);
-        if (Updater.get(this).available() != null) {
-            item.setIcon(new UpdateBadge(dp(24)));
-            item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS | MenuItem.SHOW_AS_ACTION_WITH_TEXT);
-        } else {
-            item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        // The yellow "!" updates at once (owner, 2026-12-25); "Updates" opens the page with the settings.
+        Updater updater = Updater.get(this);
+        if (updater.available() != null && !updater.running()) {
+            MenuItem now = menu.add(Menu.NONE, UPDATE_NOW, Menu.NONE, R.string.update_check);
+            now.setIcon(new UpdateBadge(dp(24)));
+            now.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         }
+        menu.add(Menu.NONE, UPDATES, Menu.NONE, R.string.updates).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        startActivity(new Intent(this, UpdateActivity.class));
+        if (item.getItemId() == UPDATE_NOW) {
+            UpdateNow.start(this);
+        } else {
+            startActivity(new Intent(this, UpdateActivity.class));
+        }
         return true;
     }
 

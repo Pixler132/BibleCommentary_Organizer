@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Finds the PC's sync server (ADR-0012): the addresses NsdManager finds for _commentary._tcp, then the typed
- * address. Each is tried with a real GET /manifest.json, because avahi also announces the PC's docker
+ * address, then the last address that answered. Each is tried with a real GET /manifest.json, because avahi also announces the PC's docker
  * addresses (172.17-19.x), which the tablet can't reach. The first that answers wins.
  */
 final class PcFinder {
@@ -40,10 +40,18 @@ final class PcFinder {
         if (own != null) {
             addresses.add(own);
         }
+        // mDNS can come back empty (Android 15 once resolved the service from its cache with only the PC's
+        // IPv6 link-local address): the address that answered last time is the fallback.
+        String last = Settings.lastGood(context);
+        if (!last.isEmpty()) {
+            addresses.add(last);
+        }
         android.util.Log.i("PcFinder", "candidates " + addresses);
         for (String address : addresses) {
             try {
-                return new Found(address, get(address + "/manifest.json"));
+                Found found = new Found(address, get(address + "/manifest.json"));
+                Settings.setLastGood(context, address);
+                return found;
             } catch (IOException e) {
                 android.util.Log.w("PcFinder", address + ": " + e);   // not reachable from here: try the next
             }
@@ -71,7 +79,11 @@ final class PcFinder {
         List<String> found = new ArrayList<>();
         CountDownLatch resolved = new CountDownLatch(1);
         NsdManager.DiscoveryListener listener = new NsdManager.DiscoveryListener() {
-            @Override public void onStartDiscoveryFailed(String type, int error) { resolved.countDown(); }
+            @Override
+            public void onStartDiscoveryFailed(String type, int error) {
+                android.util.Log.w("PcFinder", "discovery failed: " + error);
+                resolved.countDown();
+            }
             @Override public void onStopDiscoveryFailed(String type, int error) {}
             @Override public void onDiscoveryStarted(String type) {}
             @Override public void onDiscoveryStopped(String type) {}
@@ -80,21 +92,29 @@ final class PcFinder {
             @Override
             public void onServiceFound(NsdServiceInfo info) {
                 nsd.resolveService(info, new NsdManager.ResolveListener() {
-                    @Override public void onResolveFailed(NsdServiceInfo info, int error) {}
+                    @Override
+                    public void onResolveFailed(NsdServiceInfo info, int error) {
+                        android.util.Log.w("PcFinder", "resolve failed: " + error);
+                    }
 
                     @Override
                     @SuppressWarnings("deprecation")  // getHost: the only way before API 34
                     public void onServiceResolved(NsdServiceInfo info) {
                         List<InetAddress> hosts = Build.VERSION.SDK_INT >= 34 ? info.getHostAddresses()
                                 : List.of(info.getHost());
+                        android.util.Log.i("PcFinder", "resolved " + hosts + " port " + info.getPort());
+                        boolean any = false;
                         synchronized (found) {
                             for (InetAddress host : hosts) {
                                 if (host instanceof Inet4Address) {
                                     found.add("http://" + host.getHostAddress() + ":" + info.getPort());
+                                    any = true;
                                 }
                             }
                         }
-                        resolved.countDown();
+                        if (any) {
+                            resolved.countDown();   // only an IPv4 address ends the wait; else wait it out
+                        }
                     }
                 });
             }

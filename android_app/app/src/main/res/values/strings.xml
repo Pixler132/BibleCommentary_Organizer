@@ -5,6 +5,8 @@
     <string name="updates">Updates</string>
     <string name="update_check">Update</string>
     <string name="update_stop">Stop</string>
+    <string name="update_started">Updating from the PC\u2026</string>
+    <string name="update_running">Already updating.</string>
     <string name="update_commentaries">Commentaries to download</string>
     <string name="update_all_until_database">All of them, until the database is on the card.</string>
     <string name="update_commentaries_note">Unticking a commentary stops new downloads for it. What is already on the card stays.</string>
