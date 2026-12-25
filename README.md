@@ -30,6 +30,15 @@ A window shows where it is. Stop it whenever you like: the same command carries 
 The audio and `render.log` go in `audio/`. The app plays each chapter as soon as it is finished:
 tick a commentary, then use the player under the text.
 
+## Send audio to the tablet
+
+```
+python3 sync_server/server.py
+```
+
+Serves the database and every finished chapter on port 8765, on the home network only, and announces
+itself so the tablet app finds this PC. The firewall must let the home network in (see ADR-0012).
+
 ## Where things are
 
 | Path | What it holds |
@@ -38,6 +47,7 @@ tick a commentary, then use the player under the text.
 | `commentary_app/` | the app's code: `window.py` (the screen and the player), `audio.py` (finding a chapter's audio), `theme.py` (light and dark colours), `database.py` (opening the data) |
 | `database/` | table definitions, example queries, the build script, the packed database and the script that unpacks it |
 | `audio_render/` | makes the audio: `window.py` (start here), `render_worker.py` (the rendering), `speech_text.py` (what is read aloud), `setup.sh` |
+| `sync_server/` | `server.py`: serves the database and finished audio to the tablet app over the home Wi-Fi (ADR-0012) |
 | `audio/` | the audio, its log and the voice model; not in git |
 | `reference/` | the list of commentaries, and the original files |
 | `ADR/` | what was decided, and why |

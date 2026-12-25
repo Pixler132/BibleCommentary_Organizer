@@ -33,9 +33,9 @@ class ChapterAudio:
         return index if index >= 0 else None
 
 
-def find_audio(commentary_code, book_id, book_code, chapter, entries):
-    """The finished audio for one commentary on one chapter, or None."""
-    sound = AUDIO_DIR / commentary_code / f"{book_id:02}-{book_code}" / f"{book_code}-{chapter:03}.opus"
+def find_audio(commentary_code, book_id, book_code, chapter, entries, audio_dir=AUDIO_DIR):
+    """The finished audio for one commentary on one chapter, or None. sync_server/ uses it too."""
+    sound = Path(audio_dir) / commentary_code / f"{book_id:02}-{book_code}" / f"{book_code}-{chapter:03}.opus"
     try:
         record = json.loads(sound.with_suffix(".json").read_text(encoding="utf-8"))
         if (sound.stat().st_size != record["audio_bytes"]

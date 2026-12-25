@@ -23,6 +23,16 @@ Set by the owner:
   and outside libraries may come in (owner, 2026-12-25: "we can bring things in"). Playback goes on with the
   screen off, and the queue is its playlist.
 - The tablet's SD card is cleared of the earlier owner's files as part of this work (owner, 2026-12-25).
+  Done 2026-12-25: the card was emptied and the standard empty folders put back.
+- **The bulk of the app's data goes on the SD card** (owner, 2026-12-25): the audio and `commentaries.db`,
+  in the app's own folder there (the removable entry of `getExternalFilesDirs`, no storage permission).
+  The small `user.db` stays in internal storage, so taking the card out or swapping it can't lose the
+  queue or bookmarks. Android deletes the app's folder on the card when the app is uninstalled; everything
+  there can be downloaded again.
+- **Internal storage while building, the SD card at the end** (owner, 2026-12-25). The APK is installed on
+  internal storage. During development the data also lives there (the database is pushed with adb), so the
+  framework works before the card layout is settled. One class picks the data folder, so the final step
+  only changes where that class points. Once that change is made, if the card is missing the app says so.
 
 Proposed while planning (the owner can change these):
 
@@ -36,6 +46,8 @@ Proposed while planning (the owner can change these):
   The tablet looks for it with Android's `NsdManager`, with a typed-in address as the fallback.
 - **The network.** Plain HTTP, home network only, allowed in a network security config. The content is public domain.
   Target API 37, so declare and request `ACCESS_LOCAL_NETWORK`.
+  Home network only, over the same router the PC and tablet already share (owner, 2026-12-25): nothing is
+  reachable from outside. This PC's `ufw` must let in 8765/tcp and 5353/udp (mDNS) from 192.168.1.0/24.
 - **The updater.** Its own downloader, not `DownloadManager`. Write `.part`, check the size and sha256,
   rename. Runs on unmetered Wi-Fi, when the app opens and on a schedule. Files go in the app's own folder on the
   SD card (no storage permission). The database is downloaded too (228 MB), so the APK stays small and
