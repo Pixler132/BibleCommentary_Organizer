@@ -39,6 +39,16 @@ python3 sync_server/server.py
 Serves the database and every finished chapter on port 8765, on the home network only, and announces
 itself so the tablet app finds this PC. The firewall must let the home network in (see ADR-0012).
 
+## The tablet app
+
+```
+cd android_app && ./gradlew installDebug
+adb push database/commentaries.db /sdcard/Android/data/com.pixler132.commentary/files/
+```
+
+Run the push from the project root. While the app is being built its data sits on internal storage; it moves to
+the SD card at the end (ADR-0012).
+
 ## Where things are
 
 | Path | What it holds |
@@ -48,6 +58,7 @@ itself so the tablet app finds this PC. The firewall must let the home network i
 | `database/` | table definitions, example queries, the build script, the packed database and the script that unpacks it |
 | `audio_render/` | makes the audio: `window.py` (start here), `render_worker.py` (the rendering), `speech_text.py` (what is read aloud), `setup.sh` |
 | `sync_server/` | `server.py`: serves the database and finished audio to the tablet app over the home Wi-Fi (ADR-0012) |
+| `android_app/` | the tablet app (ADR-0012): a Gradle project, Java; `DataPlace.java` decides where its data lives |
 | `audio/` | the audio, its log and the voice model; not in git |
 | `reference/` | the list of commentaries, and the original files |
 | `ADR/` | what was decided, and why |

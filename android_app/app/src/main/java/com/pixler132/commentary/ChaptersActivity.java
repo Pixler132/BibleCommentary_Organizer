@@ -1,0 +1,60 @@
+package com.pixler132.commentary;
+
+import android.app.Activity;
+import android.database.sqlite.SQLiteDatabase;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.GridView;
+import android.widget.TextView;
+
+import java.util.List;
+
+/** One book's chapters, as a grid of numbers. Opening a chapter comes in chunk 3 (ADR-0012). */
+public class ChaptersActivity extends Activity {
+    static final String BOOK_ID = "book_id";
+    static final String BOOK_NAME = "book_name";
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        SQLiteDatabase db = Library.open(this);
+        if (db == null) {
+            finish();
+            return;
+        }
+        setTitle(getString(R.string.chapter_title, getIntent().getStringExtra(BOOK_NAME)));
+        List<Integer> chapters = Library.chapters(db, getIntent().getIntExtra(BOOK_ID, 0));
+
+        GridView grid = new GridView(this);
+        grid.setFitsSystemWindows(true);
+        grid.setColumnWidth(dp(72));
+        grid.setNumColumns(GridView.AUTO_FIT);
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        int pad = dp(12);
+        grid.setPadding(pad, pad, pad, pad);
+        grid.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return chapters.size(); }
+            @Override public Object getItem(int position) { return chapters.get(position); }
+            @Override public long getItemId(int position) { return chapters.get(position); }
+
+            @Override
+            public View getView(int position, View reuse, ViewGroup parent) {
+                TextView text = reuse instanceof TextView ? (TextView) reuse : new TextView(ChaptersActivity.this);
+                text.setGravity(Gravity.CENTER);
+                text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+                text.setMinHeight(dp(64));
+                text.setText(String.valueOf(chapters.get(position)));
+                return text;
+            }
+        });
+        setContentView(grid);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

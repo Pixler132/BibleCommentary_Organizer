@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Commentaries</string>
+    <string name="no_database">No database yet.\n\nExpected at:\n%1$s</string>
+    <string name="chapter_title">%1$s: chapters</string>
+</resources>
