@@ -16,5 +16,6 @@
         </activity>
 
         <activity android:name=".ChaptersActivity" android:exported="false" />
+        <activity android:name=".ReadingActivity" android:exported="false" />
     </application>
 </manifest>

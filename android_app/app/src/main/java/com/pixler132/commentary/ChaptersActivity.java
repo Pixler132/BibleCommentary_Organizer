@@ -1,6 +1,7 @@
 package com.pixler132.commentary;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -13,7 +14,7 @@ import android.widget.TextView;
 
 import java.util.List;
 
-/** One book's chapters, as a grid of numbers. Opening a chapter comes in chunk 3 (ADR-0012). */
+/** One book's chapters, as a grid of numbers. Tapping one opens it to read. */
 public class ChaptersActivity extends Activity {
     static final String BOOK_ID = "book_id";
     static final String BOOK_NAME = "book_name";
@@ -27,7 +28,7 @@ public class ChaptersActivity extends Activity {
             return;
         }
         setTitle(getString(R.string.chapter_title, getIntent().getStringExtra(BOOK_NAME)));
-        List<Integer> chapters = Library.chapters(db, getIntent().getIntExtra(BOOK_ID, 0));
+        List<Library.Chapter> chapters = Library.chapters(db, getIntent().getIntExtra(BOOK_ID, 0));
 
         GridView grid = new GridView(this);
         grid.setFitsSystemWindows(true);
@@ -39,7 +40,7 @@ public class ChaptersActivity extends Activity {
         grid.setAdapter(new BaseAdapter() {
             @Override public int getCount() { return chapters.size(); }
             @Override public Object getItem(int position) { return chapters.get(position); }
-            @Override public long getItemId(int position) { return chapters.get(position); }
+            @Override public long getItemId(int position) { return chapters.get(position).id(); }
 
             @Override
             public View getView(int position, View reuse, ViewGroup parent) {
@@ -47,10 +48,15 @@ public class ChaptersActivity extends Activity {
                 text.setGravity(Gravity.CENTER);
                 text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
                 text.setMinHeight(dp(64));
-                text.setText(String.valueOf(chapters.get(position)));
+                text.setText(String.valueOf(chapters.get(position).number()));
                 return text;
             }
         });
+        grid.setOnItemClickListener((parent, view, position, id) -> startActivity(
+                new Intent(this, ReadingActivity.class)
+                        .putExtra(ReadingActivity.CHAPTER_ID, chapters.get(position).id())
+                        .putExtra(ReadingActivity.TITLE, getIntent().getStringExtra(BOOK_NAME) + " "
+                                + chapters.get(position).number())));
         setContentView(grid);
     }
 

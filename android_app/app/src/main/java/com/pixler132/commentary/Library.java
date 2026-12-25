@@ -7,11 +7,26 @@ import android.database.sqlite.SQLiteException;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /** Reads commentaries.db, exactly as the PC serves it, opened read-only (ADR-0004, ADR-0012). */
 public final class Library {
     public record Book(int id, String code, String name, String testament) {}
+    public record Chapter(int id, int number) {}
+    /** label: the title, with "(x of y books)" when it doesn't cover all of its testaments (ADR-0008). */
+    public record Commentary(int id, String code, String title, String style, String label) {}
+    public record Group(String heading, List<Commentary> commentaries) {}
+    /** verseStart null = the whole chapter; verseEnd null = the source doesn't say. */
+    public record Entry(Integer verseStart, Integer verseEnd, String body) {}
+
+    /** The checklist's groups in order: the testaments covered, and the heading (ADR-0008). */
+    private static final String[][] GROUPS = {{"NT OT", "Full Bible"}, {"OT", "Old Testament only"},
+            {"NT", "New Testament only"}};
+
+    private static List<Group> groups;
 
     private static SQLiteDatabase db;
 
@@ -44,14 +59,83 @@ public final class Library {
         return books;
     }
 
-    public static List<Integer> chapters(SQLiteDatabase db, int bookId) {
-        List<Integer> numbers = new ArrayList<>();
-        try (Cursor c = db.rawQuery("SELECT number FROM chapter WHERE book_id = ? ORDER BY number",
+    public static List<Chapter> chapters(SQLiteDatabase db, int bookId) {
+        List<Chapter> chapters = new ArrayList<>();
+        try (Cursor c = db.rawQuery("SELECT id, number FROM chapter WHERE book_id = ? ORDER BY number",
                 new String[] {String.valueOf(bookId)})) {
             while (c.moveToNext()) {
-                numbers.add(c.getInt(0));
+                chapters.add(new Chapter(c.getInt(0), c.getInt(1)));
             }
         }
-        return numbers;
+        return chapters;
+    }
+
+    /**
+     * The commentaries in groups, by the testaments they have comments on, as fill_checklist in the
+     * desktop app (commentary_app/window.py). Commentaries with only word notes are left out. Read once.
+     */
+    public static synchronized List<Group> groups(SQLiteDatabase db) {
+        if (groups != null) {
+            return groups;
+        }
+        Map<String, Integer> bookTotals = new HashMap<>();
+        try (Cursor c = db.rawQuery("SELECT testament, COUNT(*) FROM book GROUP BY testament", null)) {
+            while (c.moveToNext()) {
+                bookTotals.put(c.getString(0), c.getInt(1));
+            }
+        }
+        // commentary id: testament: books with comments. The inner SELECT reads only an index.
+        Map<Integer, TreeMap<String, Integer>> covers = new HashMap<>();
+        try (Cursor c = db.rawQuery("""
+                SELECT commentary_id, testament, COUNT(DISTINCT book_id)
+                FROM (SELECT DISTINCT commentary_id, chapter_id FROM entry)
+                JOIN chapter ON chapter.id = chapter_id JOIN book ON book.id = book_id
+                GROUP BY commentary_id, testament""", null)) {
+            while (c.moveToNext()) {
+                covers.computeIfAbsent(c.getInt(0), k -> new TreeMap<>()).put(c.getString(1), c.getInt(2));
+            }
+        }
+        Map<String, List<Commentary>> byKey = new HashMap<>();
+        try (Cursor c = db.rawQuery("SELECT id, code, title, style FROM commentary ORDER BY title", null)) {
+            while (c.moveToNext()) {
+                TreeMap<String, Integer> books = covers.get(c.getInt(0));
+                if (books == null) {  // only word notes, so there is nothing to show here
+                    continue;
+                }
+                int covered = 0, total = 0;
+                for (Map.Entry<String, Integer> testament : books.entrySet()) {
+                    covered += testament.getValue();
+                    total += bookTotals.get(testament.getKey());
+                }
+                String title = c.getString(2);
+                String label = covered == total ? title : title + " (" + covered + " of " + total + " books)";
+                byKey.computeIfAbsent(String.join(" ", books.keySet()), k -> new ArrayList<>())
+                        .add(new Commentary(c.getInt(0), c.getString(1), title, c.getString(3), label));
+            }
+        }
+        List<Group> result = new ArrayList<>();
+        for (String[] group : GROUPS) {
+            List<Commentary> commentaries = byKey.get(group[0]);
+            if (commentaries != null) {
+                result.add(new Group(group[1], List.copyOf(commentaries)));
+            }
+        }
+        groups = List.copyOf(result);
+        return groups;
+    }
+
+    public static List<Entry> entries(SQLiteDatabase db, int chapterId, int commentaryId) {
+        List<Entry> entries = new ArrayList<>();
+        try (Cursor c = db.rawQuery("""
+                SELECT verse_start, verse_end, body FROM entry
+                WHERE chapter_id = ? AND commentary_id = ?
+                ORDER BY verse_start, id""",
+                new String[] {String.valueOf(chapterId), String.valueOf(commentaryId)})) {
+            while (c.moveToNext()) {
+                entries.add(new Entry(c.isNull(0) ? null : c.getInt(0), c.isNull(1) ? null : c.getInt(1),
+                        c.getString(2)));
+            }
+        }
+        return entries;
     }
 }
