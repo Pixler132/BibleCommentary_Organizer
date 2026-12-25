@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Commentaries</string>
+    <string name="app_name">Bible Commentaries</string>
     <string name="no_card">The SD card is missing.\n\nThe commentaries and their audio are kept on the card. Put it back in, then open the app again.</string>
     <string name="updates">Updates</string>
     <string name="update_check">Update</string>

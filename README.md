@@ -59,6 +59,7 @@ the SD card at the end (ADR-0012).
 | `audio_render/` | makes the audio: `window.py` (start here), `render_worker.py` (the rendering), `speech_text.py` (what is read aloud), `setup.sh` |
 | `sync_server/` | `server.py`: serves the database and finished audio to the tablet app over the home Wi-Fi (ADR-0012) |
 | `android_app/` | the tablet app (ADR-0012): a Gradle project, Java; `DataPlace.java` decides where its data lives |
+| `android_app/icon/` | the launcher icon: `book_icon.py` renders it with the owner's Visual_Project engine, `make_mipmaps.sh` writes the mipmap PNGs |
 | `audio/` | the audio, its log and the voice model; not in git |
 | `reference/` | the list of commentaries, and the original files |
 | `ADR/` | what was decided, and why |
