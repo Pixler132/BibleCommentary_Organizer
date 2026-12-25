@@ -26,11 +26,8 @@
     <string name="chapter_title">%1$s: chapters</string>
     <string name="tick_to_read">Tick a commentary above to read it here.</string>
     <string name="nothing_on_chapter">Nothing on this chapter.</string>
-    <string name="add_to_queue">Add to queue</string>
-    <string name="queued">Added to the end of the queue.</string>
-    <string name="already_queued">Already in the queue.</string>
     <string name="no_audio">No audio for this chapter yet</string>
-    <string name="nothing_playing">Nothing playing. Use “Add to queue” above, or tap a sentence.</string>
+    <string name="nothing_playing">Nothing playing. Use “Add more”, or tap a sentence.</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="queue">Queue</string>

@@ -127,7 +127,8 @@ public class UpdateActivity extends Activity implements Updater.Listener {
 
     @Override
     public void changed() {
-        status.setText(updater.status());
+        String ready = updater.running() ? null : updater.available();
+        status.setText(ready != null ? ready + "\n\n" + updater.status() : updater.status());
         button.setText(updater.running() ? R.string.update_stop : R.string.update_check);
     }
 

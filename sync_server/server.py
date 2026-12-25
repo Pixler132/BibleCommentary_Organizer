@@ -7,6 +7,9 @@ Read only, Python standard library only. Run it from the project root:
 GET /manifest.json   the database and every finished chapter, with sizes and sha256
 GET /files/<path>    one file named in the manifest, and nothing else; Range is supported for resuming
 
+The manifest also names the app's newest published build (sync_server/app/, put there by publish_app.py;
+ADR-0017), so the tablet can update itself the same way.
+
 The renderer keeps writing to audio/ while this runs, so a chapter is listed only when it passes the
 app's own finished test (commentary_app/audio.py, ADR-0011). A half-made chapter is left out.
 """
@@ -29,6 +32,7 @@ from commentary_app.audio import AUDIO_DIR, find_audio  # noqa: E402
 from commentary_app.database import DEFAULT_DB, open_database  # noqa: E402
 
 SERVICE_TYPE = "_commentary._tcp"  # what the tablet's NsdManager looks for
+APP_DIR = Path(__file__).resolve().parent / "app"   # commentary.apk and app.json, from publish_app.py
 CHUNK = 1 << 20
 
 
@@ -47,6 +51,7 @@ class Manifest:
         self.db_path, self.audio_dir = Path(db_path), Path(audio_dir)
         self.lock = threading.Lock()
         self.db_hash = None     # (size, mtime_ns, sha256)
+        self.app_hash = None    # (size, mtime_ns, sha256) of the published APK
         self.chapters = {}      # .json path -> ((json stamp, opus size, db stamp), entry or None)
         self.files = {}         # served path -> file on disk, from the last manifest
 
@@ -68,11 +73,30 @@ class Manifest:
                             files[entry[kind]["path"]] = self.audio_dir.parent / entry[kind]["path"]
             finally:
                 db.close()
+            result = {"version": 1,
+                      "database": {"path": "database/commentaries.db", "size": db_stat.st_size,
+                                   "sha256": self.db_hash[2]},
+                      "chapters": chapters}
+            app = self.app_entry()
+            if app:
+                result["app"] = app
+                files[app["path"]] = APP_DIR / "commentary.apk"
             self.files = files
-            return {"version": 1,
-                    "database": {"path": "database/commentaries.db", "size": db_stat.st_size,
-                                 "sha256": self.db_hash[2]},
-                    "chapters": chapters}
+            return result
+
+    def app_entry(self):
+        """The published APK, or None when nothing has been published."""
+        apk, info = APP_DIR / "commentary.apk", APP_DIR / "app.json"
+        try:
+            meta = json.loads(info.read_text())
+            stat = apk.stat()
+        except (OSError, ValueError):
+            return None
+        stamp = (stat.st_size, stat.st_mtime_ns)
+        if self.app_hash is None or self.app_hash[:2] != stamp:
+            self.app_hash = (*stamp, file_sha256(apk))
+        return {"path": "app/commentary.apk", "version_code": meta["version_code"],
+                "version_name": meta["version_name"], "size": stat.st_size, "sha256": self.app_hash[2]}
 
     @staticmethod
     def list_chapters(db):

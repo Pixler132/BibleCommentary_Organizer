@@ -7,3 +7,5 @@ __pycache__/
 /reference/*/*.zip
 # Rendered audio, the voice model and its Python environment (audio_render/setup.sh)
 /audio/
+# The app build the sync server offers the tablet (sync_server/publish_app.py, ADR-0017)
+/sync_server/app/

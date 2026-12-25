@@ -104,11 +104,34 @@ public class BooksActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        Updater updater = Updater.get(this);
+        updater.addListener(badge);
+        updater.checkQuietly();   // the yellow "!" when the PC has something new (ADR-0017)
+        invalidateOptionsMenu();
+    }
+
+    @Override
+    protected void onStop() {
+        Updater.get(this).removeListener(badge);
+        super.onStop();
+    }
+
+    private final Updater.Listener badge = this::invalidateOptionsMenu;
+
+    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         if (pick()) {
             return false;
         }
-        menu.add(R.string.updates).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        MenuItem item = menu.add(R.string.updates);
+        if (Updater.get(this).available() != null) {
+            item.setIcon(new UpdateBadge(dp(24)));
+            item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS | MenuItem.SHOW_AS_ACTION_WITH_TEXT);
+        } else {
+            item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        }
         return true;
     }
 

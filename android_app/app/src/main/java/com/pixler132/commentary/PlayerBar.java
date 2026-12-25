@@ -43,6 +43,8 @@ public class PlayerBar extends LinearLayout {
     private final TextView title, time;
     private final ImageButton play;
     private final Button queue;
+    private final ImageButton badge;
+    private final Updater.Listener updates = this::showBadge;
     private final SeekBar seek;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
@@ -98,6 +100,13 @@ public class PlayerBar extends LinearLayout {
         time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         time.setFontFeatureSettings("tnum");  // the digits keep their width as they change
         row.addView(time);
+        badge = new ImageButton(context);   // the yellow "!": an update is ready (ADR-0017)
+        badge.setBackground(null);
+        badge.setImageDrawable(new UpdateBadge(dp(28)));
+        badge.setContentDescription(context.getString(R.string.updates));
+        badge.setOnClickListener(view -> context.startActivity(new Intent(context, UpdateActivity.class)));
+        badge.setVisibility(GONE);
+        row.addView(badge, new LayoutParams(dp(44), dp(44)));
         Button more = new Button(context);   // "Add more": book, then chapter (ADR-0016)
         more.setAllCaps(false);
         more.setText(R.string.add_more);
@@ -114,6 +123,10 @@ public class PlayerBar extends LinearLayout {
         row.addView(queue, queueSpace);
         addView(row);
         show();
+    }
+
+    private void showBadge() {
+        badge.setVisibility(Updater.get(getContext()).available() != null ? VISIBLE : GONE);
     }
 
     public void setFollower(Follower follower) {
@@ -138,6 +151,8 @@ public class PlayerBar extends LinearLayout {
     /** Call from the activity's onStart. */
     public void connect() {
         Context context = getContext();
+        Updater.get(context).addListener(updates);
+        showBadge();
         future = new MediaController.Builder(context,
                 new SessionToken(context, new ComponentName(context, PlayerService.class))).buildAsync();
         future.addListener(() -> {
@@ -162,6 +177,7 @@ public class PlayerBar extends LinearLayout {
 
     /** Call from the activity's onStop: playback goes on in the service. */
     public void disconnect() {
+        Updater.get(getContext()).removeListener(updates);
         handler.removeCallbacks(tick);
         MediaController.releaseFuture(future);
         future = null;

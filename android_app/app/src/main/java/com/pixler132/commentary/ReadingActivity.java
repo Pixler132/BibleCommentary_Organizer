@@ -18,7 +18,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AbsListView;
 import android.widget.BaseAdapter;
-import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -58,8 +57,7 @@ public class ReadingActivity extends Activity {
     /** The ticked commentaries, kept while the app runs so the next chapter opens with the same ones. */
     private static final Set<Integer> ticked = Reading.ticked;
 
-    /** ACTION: a commentary's "Add to queue". */
-    private enum Kind { TITLE, VERSES, TEXT, NOTE, LINE, ACTION }
+    private enum Kind { TITLE, VERSES, TEXT, NOTE, LINE }
 
     /**
      * One paragraph. For TEXT, comment is the comment's place in its commentary and begin is where the
@@ -121,12 +119,12 @@ public class ReadingActivity extends Activity {
             @Override public int getCount() { return blocks.size(); }
             @Override public Object getItem(int position) { return blocks.get(position); }
             @Override public long getItemId(int position) { return position; }
-            @Override public int getViewTypeCount() { return 3; }
+            @Override public int getViewTypeCount() { return 2; }
             @Override public boolean isEnabled(int position) { return false; }
 
             @Override
             public int getItemViewType(int position) {
-                return switch (blocks.get(position).kind()) { case LINE -> 1; case ACTION -> 2; default -> 0; };
+                return blocks.get(position).kind() == Kind.LINE ? 1 : 0;
             }
 
             @Override
@@ -253,8 +251,10 @@ public class ReadingActivity extends Activity {
             audio.put(id, place == null ? null
                     : ChapterAudio.find(this, commentary.code(), place.bookId(), place.bookCode(), place.chapter(), entryIds));
         }
-        blocks.add(audio.get(id) != null ? new Block(Kind.ACTION, getString(R.string.add_to_queue), id, 0, 0)
-                : new Block(Kind.NOTE, getString(R.string.no_audio), id, 0, 0));
+        // The queue is filled from the chooser and "Add more" (ADR-0016); a chapter without audio says so.
+        if (audio.get(id) == null) {
+            blocks.add(new Block(Kind.NOTE, getString(R.string.no_audio), id, 0, 0));
+        }
 
         for (int comment = 0; comment < entries.size(); comment++) {
             Library.Entry entry = entries.get(comment);
@@ -320,26 +320,6 @@ public class ReadingActivity extends Activity {
             }
         }
         return -1;
-    }
-
-    /** "Add to queue": to the end, and what is playing keeps playing (ADR-0013). An empty queue starts. */
-    private void addToQueue(int commentaryId) {
-        MediaController controller = bar.controller();
-        if (controller == null) {
-            return;
-        }
-        if (indexOf(controller, mediaId(commentaryId)) >= 0) {
-            Toast.makeText(this, R.string.already_queued, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        boolean empty = controller.getMediaItemCount() == 0;
-        controller.addMediaItem(mediaItem(commentaryId));
-        if (empty) {
-            controller.prepare();
-            controller.play();
-        } else {
-            Toast.makeText(this, R.string.queued, Toast.LENGTH_SHORT).show();
-        }
     }
 
     /** A tap on a sentence: play its commentary from there, adding it to the end of the queue if needed. */
@@ -457,13 +437,6 @@ public class ReadingActivity extends Activity {
             line.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
             return line;
         }
-        if (block.kind() == Kind.ACTION) {
-            LinearLayout row = reuse instanceof LinearLayout ? (LinearLayout) reuse : actionRow();
-            Button button = (Button) row.getChildAt(0);
-            button.setText(block.text());
-            button.setOnClickListener(view -> addToQueue(block.commentaryId()));
-            return row;
-        }
         TextView text = reuse instanceof TextView ? (TextView) reuse : new TextView(this);
         // size against the text's, and the space above and below, as the desktop's Page formats
         float size = block.kind() == Kind.TITLE ? 1.5f : 1f;
@@ -502,15 +475,6 @@ public class ReadingActivity extends Activity {
             text.setClickable(false);
         }
         return text;
-    }
-
-    private LinearLayout actionRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setPadding(dp(20), 0, dp(20), dp(4));
-        Button button = new Button(this);
-        button.setAllCaps(false);
-        row.addView(button);
-        return row;
     }
 
     private boolean dark() {

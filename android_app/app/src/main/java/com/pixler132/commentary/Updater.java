@@ -59,6 +59,8 @@ public final class Updater {
 
     static final String DATABASE_PATH = "database/commentaries.db";  // as the manifest names it
     static final String NEW_DATABASE = "commentaries.db.new";
+    static final String APP_PATH = "app/commentary.apk";              // the app's own new build (ADR-0017)
+    private static final long CHECK_EVERY_MS = 15 * 60 * 1000;
     private static final int BLOCK = 1 << 16;
     private static final int TRIES = 3;
     private static Updater instance;
@@ -70,6 +72,9 @@ public final class Updater {
     private volatile boolean running, cancelled;
     private volatile String status = "Press Update to fetch new chapters from the PC.";
     private long lastShown;
+    /** From the last quiet check: what the PC has that the tablet lacks, or null for nothing (ADR-0017). */
+    private volatile String available;
+    private long lastCheck;
 
     private Updater(Context context) {
         this.context = context;
@@ -88,6 +93,100 @@ public final class Updater {
 
     public String status() {
         return status;
+    }
+
+    /** A short line when the PC has something new (shown with the yellow "!"), else null. */
+    public String available() {
+        return available;
+    }
+
+    /**
+     * When the app opens: ask the PC, without downloading or hashing anything, whether it has a newer app or
+     * chapters the card lacks. At most every 15 minutes, and never while Update runs.
+     */
+    public synchronized void checkQuietly() {
+        long now = System.currentTimeMillis();
+        if (running || now - lastCheck < CHECK_EVERY_MS) {
+            return;
+        }
+        lastCheck = now;
+        worker.execute(() -> {
+            if (running) {
+                return;
+            }
+            try {
+                available = check();
+            } catch (Exception e) {
+                available = null;   // the PC isn't there: nothing to offer
+            }
+            show(status, true);
+        });
+    }
+
+    private String check() throws Exception {
+        File folder = DataPlace.bulkFolder(context);
+        PcFinder.Found pc = folder == null ? null : PcFinder.find(context, Settings.address(context));
+        if (pc == null) {
+            return null;
+        }
+        JSONObject manifest = new JSONObject(new String(pc.manifest(), StandardCharsets.UTF_8));
+        FileIndex index = FileIndex.load(context);
+        int chapters = 0;
+        boolean database = false;
+        for (Unit unit : units(manifest)) {
+            for (Item item : unit.files()) {
+                if (!known(folder, index, item)) {
+                    if (item.path().equals(DATABASE_PATH)) {
+                        database = true;
+                    } else {
+                        chapters++;
+                    }
+                    break;
+                }
+            }
+        }
+        List<String> parts = new ArrayList<>();
+        Item app = newerApp(manifest);
+        if (app != null) {
+            parts.add("a new version of the app (" + manifest.getJSONObject("app").getString("version_name") + ")");
+        }
+        if (chapters > 0) {
+            parts.add(chapters == 1 ? "1 chapter" : chapters + " chapters");
+        }
+        if (database) {
+            parts.add("a new database");
+        }
+        return parts.isEmpty() ? null : "Ready to update: " + String.join(", ", parts) + ".";
+    }
+
+    /** Without reading the file: on the card with the size and the sha256 recorded when it was last checked. */
+    private boolean known(File folder, FileIndex index, Item item) {
+        List<File> candidates = item.path().equals(DATABASE_PATH)
+                ? List.of(new File(folder, NEW_DATABASE), new File(folder, "commentaries.db"))
+                : List.of(new File(folder, item.path()));
+        for (File file : candidates) {
+            if (file.isFile() && file.length() == item.size()
+                    && item.sha256().equals(index.sha256(relative(folder, file), file))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The manifest's app build when it is newer than this one, else null. */
+    private Item newerApp(JSONObject manifest) throws Exception {
+        JSONObject app = manifest.optJSONObject("app");
+        if (app == null) {
+            return null;
+        }
+        long mine = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).getLongVersionCode();
+        return app.getLong("version_code") > mine
+                ? new Item(app.getString("path"), app.getLong("size"), app.getString("sha256")) : null;
+    }
+
+    /** An install that Android turned down (AppInstaller). */
+    void installFailed(String message) {
+        show("The new version of the app was not installed: " + message, true);
     }
 
     public void addListener(Listener listener) {
@@ -142,26 +241,7 @@ public final class Updater {
             return "The PC was not found. Is the sync server running? If it is, type its address below.";
         }
         JSONObject manifest = new JSONObject(new String(pc.manifest(), StandardCharsets.UTF_8));
-        Set<String> chosen = Settings.commentaries(context);
-
-        List<Unit> units = new ArrayList<>();
-        JSONObject database = manifest.getJSONObject("database");
-        units.add(new Unit("the database",
-                List.of(new Item(DATABASE_PATH, database.getLong("size"), database.getString("sha256")))));
-        JSONArray chapters = manifest.getJSONArray("chapters");
-        for (int i = 0; i < chapters.length(); i++) {
-            JSONObject chapter = chapters.getJSONObject(i);
-            if (chosen != null && !chosen.contains(chapter.getString("commentary"))) {
-                continue;
-            }
-            List<Item> files = new ArrayList<>();
-            for (String kind : new String[] {"audio", "sentences"}) {   // .opus first, then .json
-                JSONObject file = chapter.getJSONObject(kind);
-                files.add(new Item(file.getString("path"), file.getLong("size"), file.getString("sha256")));
-            }
-            units.add(new Unit(String.format(Locale.ROOT, "%s %s %d", chapter.getString("commentary"),
-                    chapter.getString("book"), chapter.getInt("chapter")), files));
-        }
+        List<Unit> units = units(manifest);
 
         FileIndex index = FileIndex.load(context);
         try {
@@ -199,15 +279,62 @@ public final class Updater {
                     ? String.format(Locale.ROOT, "Up to date at %s. %s", when, all)
                     : String.format(Locale.ROOT, "Done at %s: %d fetched (%s). %s",
                             when, missing.size(), megabytes(missingBytes), all);
-            return newDatabase ? result + "\n\nA new database was downloaded. It is used the next time the app starts."
-                    : result;
+            if (newDatabase) {
+                result += "\n\nA new database was downloaded. It is used the next time the app starts.";
+            }
+            available = null;
+            Item app = newerApp(manifest);
+            if (app == null) {
+                return result;
+            }
+            if (!AppInstaller.allowed(context)) {   // Android asks once: "Install unknown apps"
+                main.post(() -> context.startActivity(new android.content.Intent(
+                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        android.net.Uri.parse("package:" + context.getPackageName()))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)));
+                available = "Ready to update: a new version of the app.";
+                return result + "\n\nA new version of the app is ready. Allow \"Install unknown apps\" for "
+                        + "Commentaries, then press Update again.";
+            }
+            Unit unit = new Unit("the new version of the app", List.of(app));
+            fetch(pc.address(), folder, index, unit, 1, 1, 0, app.size());
+            show("Installing the new version of the app. It closes by itself; open it again after.", true);
+            AppInstaller.install(context, target(folder, app));
+            return "Installing the new version of the app. It closes by itself; open it again after.";
         } finally {
             index.save();
         }
     }
 
+    /** The database, then each chapter of the commentaries chosen, as the manifest lists them. */
+    private List<Unit> units(JSONObject manifest) throws Exception {
+        Set<String> chosen = Settings.commentaries(context);
+        List<Unit> units = new ArrayList<>();
+        JSONObject database = manifest.getJSONObject("database");
+        units.add(new Unit("the database",
+                List.of(new Item(DATABASE_PATH, database.getLong("size"), database.getString("sha256")))));
+        JSONArray chapters = manifest.getJSONArray("chapters");
+        for (int i = 0; i < chapters.length(); i++) {
+            JSONObject chapter = chapters.getJSONObject(i);
+            if (chosen != null && !chosen.contains(chapter.getString("commentary"))) {
+                continue;
+            }
+            List<Item> files = new ArrayList<>();
+            for (String kind : new String[] {"audio", "sentences"}) {   // .opus first, then .json
+                JSONObject file = chapter.getJSONObject(kind);
+                files.add(new Item(file.getString("path"), file.getLong("size"), file.getString("sha256")));
+            }
+            units.add(new Unit(String.format(Locale.ROOT, "%s %s %d", chapter.getString("commentary"),
+                    chapter.getString("book"), chapter.getInt("chapter")), files));
+        }
+        return units;
+    }
+
     /** Where an item goes on the card. A new database waits beside the open one until the next start. */
-    private static File target(File folder, Item item) {
+    private File target(File folder, Item item) {
+        if (item.path().equals(APP_PATH)) {   // not on the card: in the app's own cache
+            return new File(context.getCacheDir(), "update/commentary.apk");
+        }
         if (item.path().equals(DATABASE_PATH)) {
             File current = new File(folder, "commentaries.db");
             return current.isFile() ? new File(folder, NEW_DATABASE) : current;
@@ -278,7 +405,7 @@ public final class Updater {
     }
 
     /** Deletes a unit's files and .part files. The open database is left alone: only a waiting one goes. */
-    private static void clear(File folder, Unit unit) {
+    private void clear(File folder, Unit unit) {
         for (Item item : unit.files()) {
             File target = target(folder, item);
             new File(target.getPath() + ".part").delete();
@@ -331,7 +458,9 @@ public final class Updater {
         if (!part.renameTo(target) && !(target.delete() && part.renameTo(target))) {
             throw new IOException("could not rename " + part);
         }
-        index.put(relative(folder, target), target, sha);
+        if (!item.path().equals(APP_PATH)) {
+            index.put(relative(folder, target), target, sha);
+        }
     }
 
     private String hash(File file) throws IOException, Stopped {
