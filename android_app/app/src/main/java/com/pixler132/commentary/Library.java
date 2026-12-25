@@ -20,7 +20,9 @@ public final class Library {
     public record Commentary(int id, String code, String title, String style, String label) {}
     public record Group(String heading, List<Commentary> commentaries) {}
     /** verseStart null = the whole chapter; verseEnd null = the source doesn't say. */
-    public record Entry(Integer verseStart, Integer verseEnd, String body) {}
+    public record Entry(int id, Integer verseStart, Integer verseEnd, String body) {}
+    /** Where a chapter is: what the audio's path and the player's titles need. */
+    public record Place(int bookId, String bookCode, String bookName, int chapter) {}
 
     /** The checklist's groups in order: the testaments covered, and the heading (ADR-0008). */
     private static final String[][] GROUPS = {{"NT OT", "Full Bible"}, {"OT", "Old Testament only"},
@@ -127,15 +129,24 @@ public final class Library {
     public static List<Entry> entries(SQLiteDatabase db, int chapterId, int commentaryId) {
         List<Entry> entries = new ArrayList<>();
         try (Cursor c = db.rawQuery("""
-                SELECT verse_start, verse_end, body FROM entry
+                SELECT id, verse_start, verse_end, body FROM entry
                 WHERE chapter_id = ? AND commentary_id = ?
                 ORDER BY verse_start, id""",
                 new String[] {String.valueOf(chapterId), String.valueOf(commentaryId)})) {
             while (c.moveToNext()) {
-                entries.add(new Entry(c.isNull(0) ? null : c.getInt(0), c.isNull(1) ? null : c.getInt(1),
-                        c.getString(2)));
+                entries.add(new Entry(c.getInt(0), c.isNull(1) ? null : c.getInt(1),
+                        c.isNull(2) ? null : c.getInt(2), c.getString(3)));
             }
         }
         return entries;
+    }
+
+    public static Place place(SQLiteDatabase db, int chapterId) {
+        try (Cursor c = db.rawQuery("""
+                SELECT book.id, book.code, book.name, chapter.number
+                FROM chapter JOIN book ON book.id = chapter.book_id WHERE chapter.id = ?""",
+                new String[] {String.valueOf(chapterId)})) {
+            return c.moveToNext() ? new Place(c.getInt(0), c.getString(1), c.getString(2), c.getInt(3)) : null;
+        }
     }
 }

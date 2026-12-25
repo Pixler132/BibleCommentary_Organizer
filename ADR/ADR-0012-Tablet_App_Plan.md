@@ -80,6 +80,7 @@ Each chunk ends with a commit and a handoff. A decision made inside a chunk gets
 ## Consequences
 
 - Media3 brings in AndroidX (`android.useAndroidX=true`) and needs downloads the first time it builds.
-- Not yet tested: whether ExoPlayer on the tablet plays the `.opus` extension. That is the first step of chunk 4.
+- Tested 2026-12-25 (chunk 4): ExoPlayer (Media3 1.11.2) plays the `.opus` files on the tablet, through
+  Android's own decoder `c2.android.opus.decoder`; no extra decoder library is needed.
 - The total size on the card depends on ADR-0010's bitrate, which is still not confirmed: about 48 GB at 32 kbps.
 - Anyone on the home Wi-Fi can read what the server serves while it runs: only public domain texts and audio.
